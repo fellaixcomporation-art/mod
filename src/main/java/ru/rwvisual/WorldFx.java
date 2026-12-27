@@ -1,0 +1,324 @@
+package ru.rwvisual;
+
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.shape.VoxelShape;
+import org.joml.Matrix4f;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Свои 3D-эффекты. Рисуются с проверкой глубины, поэтому стены их закрывают. */
+public final class WorldFx {
+    private record Point(Vec3d pos, long time) {}
+    private record Spark(Vec3d pos, Vec3d velocity, long time) {}
+
+    private static final ArrayDeque<Point> TRAIL = new ArrayDeque<>();
+    private static final List<Point> RINGS = new ArrayList<>();
+    private static final List<Point> HITS = new ArrayList<>();
+    private static final List<Point> BEAMS = new ArrayList<>();
+    private static final List<Spark> SPARKS = new ArrayList<>();
+    private static final List<Vec3d> FLIES = new ArrayList<>();
+
+    private static VertexConsumer buffer;
+    private static Matrix4f matrix;
+    private static Vec3d cam;
+    private static Vec3d camRight;
+    private static Vec3d camUp;
+
+    public static void jump(Vec3d pos) {
+        if (Module.JUMP_CIRCLE.enabled) RINGS.add(new Point(pos.add(0, 0.03, 0), System.currentTimeMillis()));
+    }
+
+    public static void hit(LivingEntity target) {
+        if (!Module.HIT_PARTICLES.enabled) return;
+        Vec3d pos = target.getPos().add(0, target.getHeight() / 2, 0);
+        long now = System.currentTimeMillis();
+        if (Module.HIT_PARTICLES.option == 2) {
+            HITS.add(new Point(pos, now));
+            return;
+        }
+        for (int i = 0; i < 16; i++) {
+            Vec3d velocity = new Vec3d(Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5)
+                    .normalize().multiply(1.2 + Math.random());
+            SPARKS.add(new Spark(pos, velocity, now));
+        }
+    }
+
+    public static void kill(Vec3d pos) {
+        if (Module.KILL_EFFECT.enabled) BEAMS.add(new Point(pos, System.currentTimeMillis()));
+    }
+
+    public static void clear() {
+        TRAIL.clear();
+        RINGS.clear();
+        HITS.clear();
+        BEAMS.clear();
+        SPARKS.clear();
+        FLIES.clear();
+    }
+
+    public static void render(WorldRenderContext context) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        ClientPlayerEntity player = client.player;
+        MatrixStack matrices = context.matrixStack();
+        VertexConsumerProvider consumers = context.consumers();
+        if (player == null || client.world == null || matrices == null || consumers == null) return;
+
+        Camera camera = context.camera();
+        float tickDelta = context.tickCounter().getTickDelta(true);
+        cam = camera.getPos();
+        double yaw = Math.toRadians(camera.getYaw());
+        double pitch = Math.toRadians(camera.getPitch());
+        Vec3d forward = new Vec3d(-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+        camRight = new Vec3d(-Math.cos(yaw), 0, -Math.sin(yaw));
+        camUp = camRight.crossProduct(forward);
+        matrix = matrices.peek().getPositionMatrix();
+        buffer = consumers.getBuffer(RenderLayer.getDebugQuads());
+
+        boolean firstPerson = client.options.getPerspective().isFirstPerson();
+        Vec3d feet = player.getLerpedPos(tickDelta);
+        long now = System.currentTimeMillis();
+
+        trail(feet, now, firstPerson);
+        rings(now);
+        sparks(now);
+        beams(now);
+        ambient(feet, now);
+        if (!firstPerson) head(feet, player.getHeight());
+        if (client.targetedEntity instanceof LivingEntity target && Module.TARGET_RING.enabled) {
+            targetRing(target.getLerpedPos(tickDelta), target.getWidth(), target.getHeight(), now);
+        }
+        if (Module.BLOCK_OVERLAY.enabled) block(client);
+
+        if (consumers instanceof VertexConsumerProvider.Immediate immediate) {
+            immediate.draw(RenderLayer.getDebugQuads());
+        }
+    }
+
+    private static void vertex(Vec3d p, int color) {
+        buffer.vertex(matrix, (float) (p.x - cam.x), (float) (p.y - cam.y), (float) (p.z - cam.z)).color(color);
+    }
+
+    private static void quad(Vec3d a, Vec3d b, Vec3d c, Vec3d d, int ca, int cb, int cc, int cd) {
+        vertex(a, ca);
+        vertex(b, cb);
+        vertex(c, cc);
+        vertex(d, cd);
+    }
+
+    private static Vec3d around(Vec3d center, double radius, double angle) {
+        return center.add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+    }
+
+    /** Плоское светящееся кольцо: прозрачное внутри, яркое по краю. */
+    private static void ring(Vec3d center, double radius, double width, int color, float alpha) {
+        int edge = Config.alpha(color, alpha);
+        int clear = Config.alpha(color, 0f);
+        double inner = Math.max(0, radius - width);
+        for (int i = 0; i < 48; i++) {
+            double a = Math.PI * 2 * i / 48;
+            double b = Math.PI * 2 * (i + 1) / 48;
+            quad(around(center, inner, a), around(center, radius, a), around(center, radius, b),
+                    around(center, inner, b), clear, edge, edge, clear);
+            quad(around(center, radius, a), around(center, radius + 0.04, a), around(center, radius + 0.04, b),
+                    around(center, radius, b), edge, edge, edge, edge);
+        }
+    }
+
+    private static void diamond(Vec3d p, double size, int color) {
+        Vec3d r = camRight.multiply(size);
+        Vec3d u = camUp.multiply(size * 1.6);
+        quad(p.add(u), p.add(r), p.subtract(u), p.subtract(r), color, color, color, color);
+    }
+
+    private static void glow(Vec3d p, double size, int color, float alpha) {
+        diamond(p, size * 2.4, Config.alpha(color, alpha * 0.25f));
+        diamond(p, size, Config.alpha(color, alpha));
+    }
+
+    private static void trail(Vec3d feet, long now, boolean firstPerson) {
+        Module m = Module.TRAIL;
+        long life = (long) (700 / m.speed);
+        if (!m.enabled) {
+            TRAIL.clear();
+            return;
+        }
+        Point last = TRAIL.peekLast();
+        if (last != null && last.pos().squaredDistanceTo(feet) > 25) TRAIL.clear();
+        if (last == null || last.pos().squaredDistanceTo(feet) > 0.002) TRAIL.add(new Point(feet, now));
+        while (!TRAIL.isEmpty() && now - TRAIL.peekFirst().time() > life) TRAIL.removeFirst();
+
+        int color = Config.of(m);
+        Point previous = null;
+        for (Point point : TRAIL) {
+            if (previous != null && !(firstPerson && point.pos().squaredDistanceTo(feet) < 1.0)) {
+                int a = Config.alpha(color, 0.6f * (1f - (now - previous.time()) / (float) life));
+                int b = Config.alpha(color, 0.6f * (1f - (now - point.time()) / (float) life));
+                Vec3d p = previous.pos();
+                Vec3d q = point.pos();
+                if (m.option == 0) {
+                    double top = 0.15 + 1.1 * m.size;
+                    quad(p.add(0, 0.15, 0), q.add(0, 0.15, 0), q.add(0, top, 0), p.add(0, top, 0), a, b, b, a);
+                } else if (m.option == 1) {
+                    double t = 0.07 * m.size;
+                    for (double y : new double[]{0.3, 1.3}) {
+                        quad(p.add(0, y, 0), q.add(0, y, 0), q.add(0, y + t, 0), p.add(0, y + t, 0), a, b, b, a);
+                    }
+                } else {
+                    Vec3d side = new Vec3d(-(q.z - p.z), 0, q.x - p.x).normalize().multiply(0.3 * m.size);
+                    Vec3d up = new Vec3d(0, 0.04, 0);
+                    quad(p.add(side).add(up), q.add(side).add(up), q.subtract(side).add(up),
+                            p.subtract(side).add(up), a, b, b, a);
+                }
+            }
+            previous = point;
+        }
+    }
+
+    private static void rings(long now) {
+        Module m = Module.JUMP_CIRCLE;
+        long life = (long) (800 / m.speed);
+        RINGS.removeIf(p -> now - p.time() > life);
+        for (Point p : RINGS) {
+            float t = (now - p.time()) / (float) life;
+            double radius = 1.6 * m.size * Anim.easeOut(t);
+            ring(p.pos(), radius, 0.5 * m.size, Config.of(m), 0.9f * (1f - t));
+            if (m.option == 1) ring(p.pos(), radius * 0.6, 0.3 * m.size, Config.of(m), 0.7f * (1f - t));
+        }
+    }
+
+    private static void sparks(long now) {
+        Module m = Module.HIT_PARTICLES;
+        long life = (long) (600 / m.speed);
+        int color = Config.of(m);
+        SPARKS.removeIf(s -> now - s.time() > life);
+        for (Spark s : SPARKS) {
+            float t = (now - s.time()) / (float) life;
+            Vec3d pos = s.pos().add(s.velocity().multiply(Anim.easeOut(t)));
+            if (m.option == 1) {
+                Vec3d tail = pos.subtract(s.velocity().multiply(0.18 * (1f - t)));
+                Vec3d w = camUp.multiply(0.02 * m.size);
+                int head = Config.alpha(color, 1f - t);
+                int end = Config.alpha(color, 0f);
+                quad(pos.add(w), pos.subtract(w), tail.subtract(w), tail.add(w), head, head, end, end);
+            } else {
+                glow(pos, 0.06 * m.size * (1f - t * 0.5f), color, 1f - t);
+            }
+        }
+        HITS.removeIf(p -> now - p.time() > life);
+        for (Point p : HITS) {
+            float t = (now - p.time()) / (float) life;
+            ring(p.pos(), 1.3 * m.size * Anim.easeOut(t), 0.35, color, 1f - t);
+        }
+    }
+
+    private static void beams(long now) {
+        Module m = Module.KILL_EFFECT;
+        long life = (long) (1400 / m.speed);
+        BEAMS.removeIf(p -> now - p.time() > life);
+        for (Point p : BEAMS) {
+            float t = (now - p.time()) / (float) life;
+            int bottom = Config.alpha(Config.of(m), 0.8f * (1f - t));
+            int top = Config.alpha(Config.of(m), 0f);
+            double radius = 0.45 * m.size * (1f - t * 0.6f);
+            Vec3d up = new Vec3d(0, 6 * Anim.easeOut(t * 3), 0);
+            for (int i = 0; i < 16; i++) {
+                Vec3d a = around(p.pos(), radius, Math.PI * 2 * i / 16);
+                Vec3d b = around(p.pos(), radius, Math.PI * 2 * (i + 1) / 16);
+                quad(a, b, b.add(up), a.add(up), bottom, bottom, top, top);
+            }
+            ring(p.pos().add(0, 0.05, 0), 2.0 * m.size * Anim.easeOut(t), 0.5, Config.of(m), 1f - t);
+        }
+    }
+
+    private static void ambient(Vec3d feet, long now) {
+        Module m = Module.AMBIENT;
+        if (!m.enabled) {
+            FLIES.clear();
+            return;
+        }
+        while (FLIES.size() < 60) {
+            FLIES.add(feet.add((Math.random() - 0.5) * 20, Math.random() * 7, (Math.random() - 0.5) * 20));
+        }
+        int color = Config.of(m);
+        for (int i = 0; i < FLIES.size(); i++) {
+            Vec3d base = FLIES.get(i);
+            if (base.squaredDistanceTo(feet) > 196) {
+                base = feet.add((Math.random() - 0.5) * 20, Math.random() * 7, (Math.random() - 0.5) * 20);
+                FLIES.set(i, base);
+            }
+            double time = now / 1000.0 * m.speed + i * 1.7;
+            double fall = m.option == 1 ? (time * 0.6) % 6 : -Math.sin(time * 0.8) * 0.4;
+            Vec3d pos = base.add(Math.sin(time) * 0.4, -fall, Math.cos(time * 0.7) * 0.4);
+            glow(pos, 0.035 * m.size, color, 0.55f + 0.35f * (float) Math.sin(time * 2));
+        }
+    }
+
+    private static void head(Vec3d feet, double height) {
+        if (Module.HALO.enabled) {
+            Module m = Module.HALO;
+            ring(feet.add(0, height + 0.35, 0), 0.35 * m.size, 0.12, Config.of(m), 0.9f);
+        }
+        if (Module.CHINA_HAT.enabled) {
+            Module m = Module.CHINA_HAT;
+            Vec3d rim = feet.add(0, height - 0.02, 0);
+            Vec3d tip = feet.add(0, height + 0.32, 0);
+            int center = Config.alpha(Config.of(m), 0.9f);
+            int edge = Config.alpha(Config.of(m), 0.35f);
+            for (int i = 0; i < 40; i++) {
+                Vec3d a = around(rim, 0.6 * m.size, Math.PI * 2 * i / 40);
+                Vec3d b = around(rim, 0.6 * m.size, Math.PI * 2 * (i + 1) / 40);
+                quad(tip, a, b, tip, center, edge, edge, center);
+            }
+        }
+    }
+
+    private static void targetRing(Vec3d feet, double width, double height, long now) {
+        Module m = Module.TARGET_RING;
+        double time = now / 1000.0 * 2.5 * m.speed;
+        Vec3d center = feet.add(0, (Math.sin(time) + 1) / 2 * height, 0);
+        Vec3d tail = new Vec3d(0, -Math.cos(time) * 0.35, 0);
+        double radius = width * 0.95 * m.size;
+        int edge = Config.alpha(Config.of(m), 0.85f);
+        int clear = Config.alpha(Config.of(m), 0f);
+        for (int i = 0; i < 48; i++) {
+            Vec3d a = around(center, radius, Math.PI * 2 * i / 48);
+            Vec3d b = around(center, radius, Math.PI * 2 * (i + 1) / 48);
+            quad(a, b, b.add(tail), a.add(tail), edge, edge, clear, clear);
+        }
+    }
+
+    private static void block(MinecraftClient client) {
+        if (!(client.crosshairTarget instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
+        BlockPos pos = hit.getBlockPos();
+        VoxelShape shape = client.world.getBlockState(pos).getOutlineShape(client.world, pos);
+        if (shape.isEmpty()) return;
+        Box box = shape.getBoundingBox().offset(pos.getX(), pos.getY(), pos.getZ()).expand(0.003);
+        Vec3d a = new Vec3d(box.minX, box.minY, box.minZ);
+        Vec3d b = new Vec3d(box.maxX, box.minY, box.minZ);
+        Vec3d c = new Vec3d(box.maxX, box.minY, box.maxZ);
+        Vec3d d = new Vec3d(box.minX, box.minY, box.maxZ);
+        Vec3d up = new Vec3d(0, box.maxY - box.minY, 0);
+        int color = Config.alpha(Config.of(Module.BLOCK_OVERLAY), 0.3f);
+        quad(a, b, c, d, color, color, color, color);
+        quad(a.add(up), b.add(up), c.add(up), d.add(up), color, color, color, color);
+        quad(a, b, b.add(up), a.add(up), color, color, color, color);
+        quad(b, c, c.add(up), b.add(up), color, color, color, color);
+        quad(c, d, d.add(up), c.add(up), color, color, color, color);
+        quad(d, a, a.add(up), d.add(up), color, color, color, color);
+    }
+}

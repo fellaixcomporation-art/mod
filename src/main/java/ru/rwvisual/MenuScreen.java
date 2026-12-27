@@ -129,11 +129,12 @@ public class MenuScreen extends Screen {
             ctx.getMatrices().translate(0f, (1f - enter) * 14f, 0f);
             round(ctx, cx, cy, CARD_W, CARD_H, 6, Anim.mix(0xFF1A1826, 0xFF2A263B, hovered[id]));
             boolean hasOptions = m.options.length > 0;
-            ctx.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(m.title, CARD_W - 36),
+            ctx.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(m.title, CARD_W - 50),
                     cx + 7, cy + (hasOptions ? 5 : 11), m.enabled ? 0xFFFFFFFF : 0xFF9C9AAE);
             if (hasOptions) {
                 ctx.drawTextWithShadow(textRenderer, "‹ " + m.options[m.option] + " ›", cx + 7, cy + 18, Config.accent());
             }
+            ctx.drawTextWithShadow(textRenderer, "⚙", cx + CARD_W - 40, cy + 11, hover ? 0xFFFFFFFF : 0xFF66647A);
             int sx = cx + CARD_W - 27;
             round(ctx, sx, cy + 9, 20, 11, 5, Anim.mix(0xFF35324A, Config.accent(), toggle[id]));
             round(ctx, sx + 1 + Math.round(9 * toggle[id]), cy + 10, 9, 9, 4, 0xFFFFFFFF);
@@ -174,8 +175,12 @@ public class MenuScreen extends Screen {
                 int cx = cardX(i);
                 int cy = cardY(i);
                 if (!inside(mouseX, mouseY, cx, cy, CARD_W, CARD_H)) continue;
-                boolean onOption = m.options.length > 0 && mouseY >= cy + 15 && mouseX < cx + CARD_W - 34;
-                if (onOption || (button == 1 && m.options.length > 0)) {
+                if (button == 1 || (mouseX >= cx + CARD_W - 44 && mouseX < cx + CARD_W - 29)) {
+                    client.setScreen(new SettingsScreen(m, this));
+                    return true;
+                }
+                boolean onOption = m.options.length > 0 && mouseY >= cy + 15 && mouseX < cx + CARD_W - 46;
+                if (onOption) {
                     m.option = (m.option + 1) % m.options.length;
                     if (m == Module.HIT_SOUND && client.player != null) Effects.playHitSound(client.player);
                 } else {

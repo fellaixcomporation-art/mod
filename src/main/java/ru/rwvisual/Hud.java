@@ -73,46 +73,46 @@ public final class Hud {
             LocalTime time = LocalTime.now();
             add(mark, String.format("%02d:%02d", time.getHour(), time.getMinute()));
         }
-        if (mark.length() > 0) y = panel(ctx, client, mark.toString(), 4, y);
+        if (mark.length() > 0) y = panel(ctx, client, mark.toString(), 4, y, Module.WATERMARK);
         if (Module.SPEED.enabled) {
             double dx = player.getX() - player.prevX;
             double dz = player.getZ() - player.prevZ;
-            y = panel(ctx, client, String.format("%.1f бл/с", Math.sqrt(dx * dx + dz * dz) * 20), 4, y);
+            y = panel(ctx, client, String.format("%.1f бл/с", Math.sqrt(dx * dx + dz * dz) * 20), 4, y, Module.SPEED);
         }
         if (Module.COORDS.enabled) {
             int x = player.getBlockX();
             int z = player.getBlockZ();
             y = panel(ctx, client, "XYZ " + x + " " + player.getBlockY() + " " + z
-                    + " [" + player.getHorizontalFacing().asString() + "]", 4, y);
+                    + " [" + player.getHorizontalFacing().asString() + "]", 4, y, Module.COORDS);
             boolean nether = client.world.getRegistryKey().getValue().getPath().equals("the_nether");
             String other = nether ? "Мир: " + (x * 8) + " " + (z * 8)
                     : "Ад: " + Math.floorDiv(x, 8) + " " + Math.floorDiv(z, 8);
-            y = panel(ctx, client, other, 4, y);
+            y = panel(ctx, client, other, 4, y, Module.COORDS);
         }
         if (Module.BIOME.enabled) {
             String biome = client.world.getBiome(player.getBlockPos()).getKey()
                     .map(k -> Text.translatable(k.getValue().toTranslationKey("biome")).getString()).orElse("?");
-            y = panel(ctx, client, "Биом: " + biome, 4, y);
+            y = panel(ctx, client, "Биом: " + biome, 4, y, Module.BIOME);
         }
         if (Module.MEMORY.enabled) {
             Runtime rt = Runtime.getRuntime();
             long used = (rt.totalMemory() - rt.freeMemory()) / 1048576;
-            y = panel(ctx, client, "ОЗУ " + used + " / " + rt.maxMemory() / 1048576 + " МБ", 4, y);
+            y = panel(ctx, client, "ОЗУ " + used + " / " + rt.maxMemory() / 1048576 + " МБ", 4, y, Module.MEMORY);
         }
         if (Module.HAND_ITEM.enabled && !player.getMainHandStack().isEmpty()) {
             ItemStack held = player.getMainHandStack();
-            y = panel(ctx, client, held.getName().getString() + " x" + held.getCount(), 4, y);
+            y = panel(ctx, client, held.getName().getString() + " x" + held.getCount(), 4, y, Module.HAND_ITEM);
         }
         if (Module.SESSION.enabled) {
             long s = (System.currentTimeMillis() - START) / 1000;
-            y = panel(ctx, client, String.format("Сессия %02d:%02d:%02d", s / 3600, s / 60 % 60, s % 60), 4, y);
+            y = panel(ctx, client, String.format("Сессия %02d:%02d:%02d", s / 3600, s / 60 % 60, s % 60), 4, y, Module.SESSION);
         }
         if (Module.POTIONS.enabled) {
             for (StatusEffectInstance effect : player.getStatusEffects()) {
                 int sec = effect.getDuration() / 20;
                 String time = effect.isInfinite() ? "∞" : String.format("%d:%02d", sec / 60, sec % 60);
                 y = panel(ctx, client, effect.getEffectType().value().getName().getString()
-                        + " " + (effect.getAmplifier() + 1) + "  " + time, 4, y);
+                        + " " + (effect.getAmplifier() + 1) + "  " + time, 4, y, Module.POTIONS);
             }
         }
 
@@ -126,7 +126,8 @@ public final class Hud {
             for (int i = 4; i < 9; i++) {
                 for (int sx = -1; sx <= 1; sx += 2) {
                     for (int sy = -1; sy <= 1; sy += 2) {
-                        ctx.fill(w / 2 + sx * i, h / 2 + sy * i, w / 2 + sx * i + 1, h / 2 + sy * i + 1, 0xFFFFFFFF);
+                        ctx.fill(w / 2 + sx * i, h / 2 + sy * i, w / 2 + sx * i + 1, h / 2 + sy * i + 1,
+                                Module.HIT_MARKER.color < 0 ? 0xFFFFFFFF : Config.of(Module.HIT_MARKER));
                     }
                 }
             }
@@ -135,7 +136,7 @@ public final class Hud {
             float charge = player.getAttackCooldownProgress(0f);
             if (charge < 1f) {
                 ctx.fill(w / 2 - 12, h / 2 + 10, w / 2 + 12, h / 2 + 12, BG);
-                ctx.fill(w / 2 - 12, h / 2 + 10, w / 2 - 12 + (int) (24 * charge), h / 2 + 12, Config.accent());
+                ctx.fill(w / 2 - 12, h / 2 + 10, w / 2 - 12 + (int) (24 * charge), h / 2 + 12, Config.of(Module.COOLDOWN));
             }
         }
 
@@ -149,7 +150,7 @@ public final class Hud {
                 int off = (int) ((1f - LIST[i]) * (tw + 14));
                 int row = (int) ly;
                 ctx.fill(w - tw - 10 + off, row, w - 2 + off, row + 11, BG);
-                ctx.fill(w - 2 + off, row, w + off, row + 11, Config.accent());
+                ctx.fill(w - 2 + off, row, w + off, row + 11, Config.of(m));
                 ctx.drawTextWithShadow(client.textRenderer, m.title, w - tw - 6 + off, row + 2, 0xFFFFFFFF);
                 ly += 11 * LIST[i];
             }
@@ -207,7 +208,7 @@ public final class Hud {
             ctx.fill(0, -14, 110, 14, BG);
             ctx.drawTextWithShadow(client.textRenderer, shownTarget.getName().getString(), 5, -10, 0xFFFFFFFF);
             ctx.drawTextWithShadow(client.textRenderer, String.format("%.1f HP", shownTarget.getHealth()), 5, 1, 0xFFBBBBBB);
-            ctx.fill(0, 12, (int) (110 * healthShow), 14, Config.accent());
+            ctx.fill(0, 12, (int) (110 * healthShow), 14, Config.of(Module.TARGET_HUD));
             ctx.getMatrices().pop();
         }
 
@@ -217,14 +218,14 @@ public final class Hud {
             ctx.getMatrices().push();
             ctx.getMatrices().translate(w / 2f, h / 2f - 30, 0f);
             ctx.getMatrices().scale(pop, pop, 1f);
-            ctx.drawCenteredTextWithShadow(client.textRenderer, "Комбо x" + Effects.combo, 0, -4, Config.accent());
+            ctx.drawCenteredTextWithShadow(client.textRenderer, "Комбо x" + Effects.combo, 0, -4, Config.of(Module.COMBO));
             ctx.getMatrices().pop();
         }
         lowShow = Anim.approach(lowShow, Module.LOW_HP.enabled && player.getHealth() <= 6f ? 1f : 0f, 5f, dt);
         if (lowShow > 0.02f) {
             float pulse = 0.7f + 0.3f * (float) Math.sin(System.currentTimeMillis() / 180.0);
             for (int i = 0; i < 24; i++) {
-                int color = ((int) (lowShow * pulse * (24 - i) * 5) << 24) | 0xFF2020;
+                int color = ((int) (lowShow * pulse * (24 - i) * 5) << 24) | (Module.LOW_HP.color < 0 ? 0xFF2020 : Config.of(Module.LOW_HP) & 0xFFFFFF);
                 ctx.fill(i, i, w - i, i + 1, color);
                 ctx.fill(i, h - i - 1, w - i, h - i, color);
                 ctx.fill(i, i + 1, i + 1, h - i - 1, color);
@@ -236,7 +237,11 @@ public final class Hud {
         if (Module.CROSSHAIR.enabled && client.options.getPerspective().isFirstPerson()) {
             int cx = w / 2;
             int cy = h / 2;
-            int c = client.targetedEntity instanceof LivingEntity ? 0xFFFF4444 : Config.accent();
+            int c = client.targetedEntity instanceof LivingEntity ? 0xFFFF4444 : Config.of(Module.CROSSHAIR);
+            ctx.getMatrices().push();
+            ctx.getMatrices().translate(cx, cy, 0f);
+            ctx.getMatrices().scale(Module.CROSSHAIR.size, Module.CROSSHAIR.size, 1f);
+            ctx.getMatrices().translate(-cx, -cy, 0f);
             if (Module.CROSSHAIR.option == 0) {
                 ctx.fill(cx - 6, cy, cx - 2, cy + 1, c);
                 ctx.fill(cx + 3, cy, cx + 7, cy + 1, c);
@@ -247,6 +252,7 @@ public final class Hud {
             } else {
                 outline(ctx, cx - 4, cy - 4, cx + 5, cy + 5, c);
             }
+            ctx.getMatrices().pop();
         }
     }
 
@@ -283,37 +289,59 @@ public final class Hud {
         float appear = Anim.easeOut((System.currentTimeMillis() - targetSince) / 250f);
         int size = (int) (Math.max(8, Math.min(60, 0.45 * scale / depth)) * (1.8f - 0.8f * appear));
 
+        Module m = Module.TARGET_SQUARE;
+        size = (int) (size * m.size);
+        double time = System.currentTimeMillis() / 1000.0 * m.speed;
         ctx.getMatrices().push();
         ctx.getMatrices().translate(x, y, 0f);
-        if (Module.TARGET_SQUARE.option == 0) {
-            float angle = (System.currentTimeMillis() % 3000) / 3000f * 360f;
+        if (m.option != 1) {
+            float angle = (float) (time * 90 % 360 + Math.sin(time * 2) * 25);
             ctx.getMatrices().multiply(RotationAxis.POSITIVE_Z.rotationDegrees(angle));
         }
-        int c = Config.accent();
-        if (Module.TARGET_SQUARE.option == 2) {
-            int len = Math.max(3, size / 2);
-            for (int sx = -1; sx <= 1; sx += 2) {
-                for (int sy = -1; sy <= 1; sy += 2) {
-                    int ex = sx * size;
-                    int ey = sy * size;
-                    ctx.fill(Math.min(ex, ex - sx * len), Math.min(ey, ey - sy * 2),
-                            Math.max(ex, ex - sx * len), Math.max(ey, ey - sy * 2), c);
-                    ctx.fill(Math.min(ex, ex - sx * 2), Math.min(ey, ey - sy * len),
-                            Math.max(ex, ex - sx * 2), Math.max(ey, ey - sy * len), c);
-                }
-            }
+        float pulse = 1f + 0.06f * (float) Math.sin(time * 5);
+        ctx.getMatrices().scale(pulse, pulse, 1f);
+        int color = Config.of(m);
+        if (m.option == 1) {
+            outline(ctx, -size, -size, size, size, color);
+            outline(ctx, -size + 1, -size + 1, size - 1, size - 1, color);
         } else {
-            outline(ctx, -size, -size, size, size, c);
-            outline(ctx, -size + 1, -size + 1, size - 1, size - 1, c);
+            boolean round = m.option == 0;
+            int thick = Math.max(2, size / 5);
+            for (int corner = 0; corner < 4; corner++) {
+                ctx.getMatrices().push();
+                ctx.getMatrices().multiply(RotationAxis.POSITIVE_Z.rotationDegrees(corner * 90f));
+                // мягкое свечение и сама скобка
+                bracket(ctx, size + 1, thick + 2, round, Config.alpha(color, 0.25f));
+                bracket(ctx, size, thick, round, Config.alpha(color, 0.9f));
+                ctx.getMatrices().pop();
+            }
         }
         ctx.getMatrices().pop();
+    }
+
+    /** Одна скруглённая скобка в левом верхнем углу квадрата. */
+    private static void bracket(DrawContext ctx, int size, int thick, boolean round, int color) {
+        int length = Math.max(thick + 2, (int) (size * 0.65f));
+        int radius = round ? Math.min(length - 1, thick * 2) : 0;
+        int start = -size;
+        ctx.fill(start + radius, start, start + length, start + thick, color);
+        ctx.fill(start, start + Math.max(radius, thick), start + thick, start + length, color);
+        for (int row = 0; row < radius; row++) {
+            for (int col = 0; col < radius; col++) {
+                double d = Math.hypot(radius - col - 0.5, radius - row - 0.5);
+                if (d <= radius && d >= radius - thick) {
+                    ctx.fill(start + col, start + row, start + col + 1, start + row + 1, color);
+                }
+            }
+        }
+        if (radius == 0) ctx.fill(start, start + thick, start + thick, start + thick, color);
     }
 
     private static void inventory(DrawContext ctx, MinecraftClient client, ClientPlayerEntity player, int w, int h) {
         int x = w - 9 * 18 - 8;
         int y = h - 3 * 18 - 40;
         ctx.fill(x - 4, y - 14, x + 9 * 18 + 4, y + 3 * 18 + 3, BG);
-        ctx.fill(x - 4, y - 14, x + 9 * 18 + 4, y - 13, Config.accent());
+        ctx.fill(x - 4, y - 14, x + 9 * 18 + 4, y - 13, Config.of(Module.INVENTORY));
         ctx.drawTextWithShadow(client.textRenderer, "Инвентарь", x, y - 10, 0xFFFFFFFF);
         for (int i = 0; i < 27; i++) {
             ItemStack stack = player.getInventory().getStack(i + 9);
@@ -335,7 +363,7 @@ public final class Hud {
             if (Math.abs(diff) > 70) continue;
             ctx.drawCenteredTextWithShadow(client.textRenderer, names[i], w / 2 + (int) diff, 7, 0xFFFFFFFF);
         }
-        ctx.fill(w / 2, 17, w / 2 + 1, 20, Config.accent());
+        ctx.fill(w / 2, 17, w / 2 + 1, 20, Config.of(Module.COMPASS));
     }
 
     private static void notes(DrawContext ctx, MinecraftClient client, int w, int h) {
@@ -349,16 +377,16 @@ public final class Hud {
             int tw = client.textRenderer.getWidth(text);
             int x = w - (int) ((tw + 14) * in);
             ctx.fill(x, y, x + tw + 10, y + 15, BG);
-            ctx.fill(x, y, x + 2, y + 15, note.on() ? Config.accent() : 0xFF666677);
+            ctx.fill(x, y, x + 2, y + 15, note.on() ? Config.of(Module.NOTIFY) : 0xFF666677);
             ctx.drawTextWithShadow(client.textRenderer, text, x + 6, y + 4, 0xFFFFFFFF);
             y -= 17;
         }
     }
 
-    private static int panel(DrawContext ctx, MinecraftClient client, String text, int x, int y) {
+    private static int panel(DrawContext ctx, MinecraftClient client, String text, int x, int y, Module module) {
         int tw = client.textRenderer.getWidth(text);
         ctx.fill(x, y, x + tw + 10, y + 13, BG);
-        ctx.fill(x, y, x + 2, y + 13, Config.accent());
+        ctx.fill(x, y, x + 2, y + 13, Config.of(module));
         ctx.drawTextWithShadow(client.textRenderer, text, x + 6, y + 3, 0xFFFFFFFF);
         return y + 15;
     }
@@ -391,7 +419,7 @@ public final class Hud {
         float press = Anim.approach(KEYS.getOrDefault(binding.getTranslationKey() + width, 0f),
                 binding.isPressed() ? 1f : 0f, 22f, dt);
         KEYS.put(binding.getTranslationKey() + width, press);
-        ctx.fill(x, y, x + width, y + 20, Anim.mix(BG, Config.accent(), press));
+        ctx.fill(x, y, x + width, y + 20, Anim.mix(BG, Config.of(Module.KEYSTROKES), press));
         ctx.drawCenteredTextWithShadow(client.textRenderer, label, x + width / 2, y + 6, 0xFFFFFFFF);
     }
 }

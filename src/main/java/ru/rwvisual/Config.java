@@ -14,6 +14,24 @@ public final class Config {
 
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("rwvisual.json");
 
+    /** Палитра для отдельных функций. Номер после последнего цвета означает радугу. */
+    public static final int[] PALETTE = {0xFF8B5CF6, 0xFF38BDF8, 0xFF34D399, 0xFFF472B6, 0xFFFBBF24,
+            0xFFF87171, 0xFFFFFFFF, 0xFFF97316};
+    /** Настройки графики до буста FPS, чтобы вернуть их обратно. */
+    public static JsonObject backup;
+
+    public static int of(Module m) {
+        if (m.color < 0) return accent();
+        if (m.color < PALETTE.length) return PALETTE[m.color];
+        float hue = (System.currentTimeMillis() % 4000) / 4000f;
+        return 0xFF000000 | java.awt.Color.HSBtoRGB(hue, 0.7f, 1f);
+    }
+
+    public static int alpha(int color, float alpha) {
+        int a = (int) (Math.max(0f, Math.min(1f, alpha)) * 255);
+        return (a << 24) | (color & 0xFFFFFF);
+    }
+
     public static int accent() {
         return COLORS[color];
     }
@@ -23,7 +41,11 @@ public final class Config {
         try {
             JsonObject json = new Gson().fromJson(Files.readString(FILE, StandardCharsets.UTF_8), JsonObject.class);
             if (json.has("color")) color = Math.floorMod(json.get("color").getAsInt(), COLORS.length);
+            if (json.has("backup")) backup = json.getAsJsonObject("backup");
             for (Module m : Module.values()) {
+                if (json.has(m.name() + ".color")) m.color = json.get(m.name() + ".color").getAsInt();
+                if (json.has(m.name() + ".size")) m.size = json.get(m.name() + ".size").getAsFloat();
+                if (json.has(m.name() + ".speed")) m.speed = json.get(m.name() + ".speed").getAsFloat();
                 if (json.has(m.name())) m.enabled = json.get(m.name()).getAsBoolean();
                 if (m.options.length > 0 && json.has(m.name() + ".opt")) {
                     m.option = Math.floorMod(json.get(m.name() + ".opt").getAsInt(), m.options.length);
@@ -39,8 +61,12 @@ public final class Config {
         json.addProperty("color", color);
         for (Module m : Module.values()) {
             json.addProperty(m.name(), m.enabled);
+            json.addProperty(m.name() + ".color", m.color);
+            json.addProperty(m.name() + ".size", m.size);
+            json.addProperty(m.name() + ".speed", m.speed);
             if (m.options.length > 0) json.addProperty(m.name() + ".opt", m.option);
         }
+        if (backup != null) json.add("backup", backup);
         try {
             Files.writeString(FILE, new Gson().toJson(json), StandardCharsets.UTF_8);
         } catch (Exception e) {
