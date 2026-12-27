@@ -25,6 +25,9 @@ public final class Config {
             if (json.has("color")) color = Math.floorMod(json.get("color").getAsInt(), COLORS.length);
             for (Module m : Module.values()) {
                 if (json.has(m.name())) m.enabled = json.get(m.name()).getAsBoolean();
+                if (m.options.length > 0 && json.has(m.name() + ".opt")) {
+                    m.option = Math.floorMod(json.get(m.name() + ".opt").getAsInt(), m.options.length);
+                }
             }
         } catch (Exception e) {
             System.err.println("[RW Visual] Не удалось прочитать настройки: " + e);
@@ -34,7 +37,10 @@ public final class Config {
     public static void save() {
         JsonObject json = new JsonObject();
         json.addProperty("color", color);
-        for (Module m : Module.values()) json.addProperty(m.name(), m.enabled);
+        for (Module m : Module.values()) {
+            json.addProperty(m.name(), m.enabled);
+            if (m.options.length > 0) json.addProperty(m.name() + ".opt", m.option);
+        }
         try {
             Files.writeString(FILE, new Gson().toJson(json), StandardCharsets.UTF_8);
         } catch (Exception e) {

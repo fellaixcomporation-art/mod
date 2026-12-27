@@ -7,9 +7,11 @@ import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.particle.ParticleEffect;
 import net.minecraft.particle.ParticleTypes;
-import net.minecraft.sound.SoundEvents;
+import net.minecraft.sound.SoundEvent;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 import ru.rwvisual.mixin.SimpleOptionAccessor;
 
 /** Логика, которая выполняется каждый тик. Всё только на стороне клиента. */
@@ -20,6 +22,17 @@ public final class Effects {
     private static boolean sprintForced;
     private static int alertCooldown;
     private static int age;
+
+    private static final String[] SOUNDS = {"entity.experience_orb.pickup", "block.note_block.bell",
+            "block.note_block.pling", "block.amethyst_block.chime", "entity.arrow.hit_player"};
+    private static LivingEntity lastTarget;
+    private static int lastTargetTicks;
+    public static long lastHit;
+    public static int combo;
+
+    public static void playHitSound(PlayerEntity player) {
+        player.playSound(SoundEvent.of(Identifier.ofVanilla(SOUNDS[Module.HIT_SOUND.option])), 0.6f, 1.4f);
+    }
 
     public static void tick(MinecraftClient client) {
         while (RwVisual.menuKey.wasPressed()) {
@@ -33,11 +46,47 @@ public final class Effects {
 
         updateSprint(client);
 
+        ParticleEffect[] circle = {ParticleTypes.END_ROD, ParticleTypes.SOUL_FIRE_FLAME, ParticleTypes.FLAME};
+        ParticleEffect[] trail = {ParticleTypes.SOUL_FIRE_FLAME, ParticleTypes.FLAME,
+                ParticleTypes.CHERRY_LEAVES, ParticleTypes.HEART};
+        ParticleEffect[] ambient = {ParticleTypes.SNOWFLAKE, ParticleTypes.CHERRY_LEAVES, ParticleTypes.END_ROD};
+
+        if (Module.AMBIENT.enabled && age % 2 == 0) {
+            client.world.addParticle(ambient[Module.AMBIENT.option],
+                    player.getX() + (Math.random() - 0.5) * 16, player.getY() + Math.random() * 6,
+                    player.getZ() + (Math.random() - 0.5) * 16, 0, -0.02, 0);
+        }
+
+        if (lastTarget != null) {
+            if (lastTarget.isDead()) {
+                if (Module.KILL_EFFECT.enabled) {
+                    for (int i = 0; i < 40; i++) {
+                        client.world.addParticle(ParticleTypes.TOTEM_OF_UNDYING,
+                                lastTarget.getX(), lastTarget.getY() + 1, lastTarget.getZ(),
+                                (Math.random() - 0.5) * 0.8, Math.random() * 0.8, (Math.random() - 0.5) * 0.8);
+                    }
+                }
+                lastTarget = null;
+            } else if (--lastTargetTicks <= 0) {
+                lastTarget = null;
+            }
+        }
+
+        if (player.hurtTime > 0 || System.currentTimeMillis() - lastHit > 3000) combo = 0;
+
+        if (Module.HALO.enabled && !client.options.getPerspective().isFirstPerson()) {
+            ParticleEffect[] halo = {ParticleTypes.END_ROD, ParticleTypes.FLAME, ParticleTypes.SOUL_FIRE_FLAME};
+            double a = age * 0.5;
+            client.world.addParticle(halo[Module.HALO.option],
+                    player.getX() + Math.cos(a) * 0.35, player.getY() + player.getHeight() + 0.25,
+                    player.getZ() + Math.sin(a) * 0.35, 0, 0, 0);
+        }
+
         boolean onGround = player.isOnGround();
         if (Module.JUMP_CIRCLE.enabled && wasOnGround && !onGround && player.getVelocity().y > 0) {
             for (int i = 0; i < 36; i++) {
                 double a = Math.PI * 2 * i / 36;
-                client.world.addParticle(ParticleTypes.END_ROD,
+                client.world.addParticle(circle[Module.JUMP_CIRCLE.option],
                         player.getX() + Math.cos(a) * 0.4, player.getY() + 0.05, player.getZ() + Math.sin(a) * 0.4,
                         Math.cos(a) * 0.08, 0, Math.sin(a) * 0.08);
             }
@@ -45,7 +94,7 @@ public final class Effects {
         wasOnGround = onGround;
 
         if (Module.TRAIL.enabled && player.getVelocity().horizontalLengthSquared() > 0.005) {
-            client.world.addParticle(ParticleTypes.SOUL_FIRE_FLAME,
+            client.world.addParticle(trail[Module.TRAIL.option],
                     player.getX(), player.getY() + 0.1, player.getZ(), 0, 0, 0);
         }
 
@@ -111,15 +160,20 @@ public final class Effects {
     public static void onAttack(PlayerEntity player, Entity target) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.world == null || player != client.player || !(target instanceof LivingEntity)) return;
+        lastTarget = (LivingEntity) target;
+        lastTargetTicks = 60;
+        combo = System.currentTimeMillis() - lastHit < 3000 ? combo + 1 : 1;
+        lastHit = System.currentTimeMillis();
         if (Module.HIT_PARTICLES.enabled) {
-            for (int i = 0; i < 14; i++) {
-                client.world.addParticle(ParticleTypes.CRIT,
+            ParticleEffect[] hit = {ParticleTypes.CRIT, ParticleTypes.ENCHANTED_HIT,
+                    ParticleTypes.HEART, ParticleTypes.END_ROD};
+            int count = Module.HIT_PARTICLES.option == 2 ? 4 : 14;
+            for (int i = 0; i < count; i++) {
+                client.world.addParticle(hit[Module.HIT_PARTICLES.option],
                         target.getX(), target.getY() + target.getHeight() / 2, target.getZ(),
-                        (Math.random() - 0.5) * 1.2, Math.random() * 0.6, (Math.random() - 0.5) * 1.2);
+                        (Math.random() - 0.5) * 0.8, Math.random() * 0.5, (Math.random() - 0.5) * 0.8);
             }
         }
-        if (Module.HIT_SOUND.enabled) {
-            player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 0.5f, 1.6f);
-        }
+        if (Module.HIT_SOUND.enabled) playHitSound(player);
     }
 }

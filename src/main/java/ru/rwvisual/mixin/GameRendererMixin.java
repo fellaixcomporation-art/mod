@@ -1,6 +1,5 @@
 package ru.rwvisual.mixin;
 
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.GameRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -14,8 +13,8 @@ import ru.rwvisual.RwVisual;
 public class GameRendererMixin {
     @Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
     private void rwvisual$zoom(CallbackInfoReturnable<Float> cir) {
-        if (Module.ZOOM.enabled && RwVisual.zoomKey.isPressed() && MinecraftClient.getInstance().currentScreen == null) {
-            cir.setReturnValue(cir.getReturnValueF() / 4.0f);
+        if (RwVisual.zooming()) {
+            cir.setReturnValue(cir.getReturnValueF() / RwVisual.zoomFactor());
         }
     }
 
