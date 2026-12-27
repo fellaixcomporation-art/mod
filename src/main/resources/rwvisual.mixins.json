@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "ru.rwvisual.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "SimpleOptionAccessor",
+    "GameRendererMixin",
+    "InGameHudMixin",
+    "OverlayMixin",
+    "TimeMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}
