@@ -136,7 +136,6 @@ public class SettingsScreen extends Screen {
         for (int i = 0; module != Module.CROSSHAIR && i < module.options.length; i++) {
             if (inside(mouseX, mouseY, x + 10 + i * 52, y + 42, 49, 16)) {
                 module.option = i;
-                if (module == Module.HIT_SOUND && client.player != null) Effects.playHitSound(client.player);
             }
         }
         for (int i = 0; i <= Config.PALETTE.length + 1; i++) {

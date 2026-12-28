@@ -26,8 +26,11 @@ public enum Module {
 
     LOW_HP("Красные края при низком HP", Category.VISUAL, true),
     HALO("Нимб (3 лицо)", Category.VISUAL, false),
-    NEAR("Кто рядом", Category.HUD, false),
+    NEAR("Панель /near", Category.HUD, false, "50", "60", "100", "200", "Обычная"),
+    NEAR_AUTO("Авто-обновление /near", Category.HUD, true, "15 с", "10 с", "30 с", "60 с"),
     WAYPOINTS("Метки на экране", Category.VISUAL, true),
+    WATER_VIEW("Видимость в воде", Category.VISUAL, false),
+    LAVA_VIEW("Видимость в лаве", Category.VISUAL, false),
     TARGET_SQUARE("Квадрат на цели", Category.VISUAL, true, "Скобки", "Ровный", "Уголки"),
     CROSSHAIR("Свой прицел", Category.VISUAL, false, "Крест", "Точка", "Квадрат", "Крест с точкой",
             "Круг", "Круг с точкой", "Т-образный", "Ромб", "Уголки", "Икс", "Шеврон", "Снайпер",
@@ -46,11 +49,15 @@ public enum Module {
     NO_HURT_CAM("Без тряски камеры", Category.VISUAL, true),
 
     PREDICT("Траектория перла", Category.UTIL, false),
-    FPS_BOOST("Буст FPS", Category.UTIL, false, "Мягкий", "Сильный"),
+    FPS_BOOST("Буст FPS", Category.UTIL, false, "Мягкий", "Сильный", "Максимум"),
     FULLBRIGHT("Fullbright", Category.UTIL, true),
     ZOOM("Зум (клавиша C)", Category.UTIL, true, "4x", "2x", "8x"),
     SPRINT("Авто-спринт", Category.UTIL, false),
-    HIT_SOUND("Звук удара", Category.UTIL, false, "Опыт", "Колокол", "Дзынь", "Кристалл", "Стрела"),
+    HIT_SOUND("Звук удара", Category.UTIL, false, "Опыт", "Колокол", "Дзынь", "Кристалл", "Стрела",
+            "Наковальня", "Крит", "Удар", "Стекло", "Уровень", "Ксилофон", "Щелчок", "Тотем", "Гром", "Фейерверк"),
+    CRIT_SOUND("Звук крита", Category.UTIL, false, "Опыт", "Колокол", "Дзынь", "Кристалл", "Стрела",
+            "Наковальня", "Крит", "Удар", "Стекло", "Уровень", "Ксилофон", "Щелчок", "Тотем", "Гром", "Фейерверк"),
+    SCROLLER("ItemScroller", Category.UTIL, false),
     COOLDOWN("Полоска заряда удара", Category.UTIL, false),
     DURABILITY_ALERT("Сигнал о поломке", Category.UTIL, true),
     DEATH_COORDS("Координаты смерти", Category.UTIL, true);
@@ -70,6 +77,8 @@ public enum Module {
     public final String[] options;
     public boolean enabled;
     public int option;
+    /** Свой звуковой файл, пусто - встроенный звук. */
+    public String file = "";
     /** -1 - цвет темы, дальше номер из палитры. */
     public int color = -1;
     public float size = 1f;
@@ -87,7 +96,7 @@ public enum Module {
     public Module owner() {
         return switch (this) {
             case FPS, PING, CLOCK -> WATERMARK;
-            case SPEED, BIOME, MEMORY, HAND_ITEM, SESSION -> COORDS;
+            case BIOME, MEMORY, HAND_ITEM, SESSION -> SPEED;
             default -> this;
         };
     }
@@ -97,6 +106,7 @@ public enum Module {
         size = speed = alpha = amount = 1f;
         x = y = -1f;
         key = -1;
+        file = "";
     }
 
     Module(String title, Category category, boolean enabled, String... options) {

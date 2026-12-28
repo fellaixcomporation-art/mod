@@ -58,6 +58,7 @@ public final class Config {
                 if (json.has(m.name() + ".key")) m.key = json.get(m.name() + ".key").getAsInt();
                 if (json.has(m.name() + ".x")) m.x = json.get(m.name() + ".x").getAsFloat();
                 if (json.has(m.name() + ".y")) m.y = json.get(m.name() + ".y").getAsFloat();
+                if (json.has(m.name() + ".file")) m.file = json.get(m.name() + ".file").getAsString();
                 if (json.has(m.name())) m.enabled = json.get(m.name()).getAsBoolean();
                 if (m.options.length > 0 && json.has(m.name() + ".opt")) {
                     m.option = Math.floorMod(json.get(m.name() + ".opt").getAsInt(), m.options.length);
@@ -73,6 +74,7 @@ public final class Config {
         json.addProperty("color", color);
         for (Module m : Module.values()) {
             json.addProperty(m.name(), m.enabled);
+            json.addProperty(m.name() + ".file", m.file);
             json.addProperty(m.name() + ".alpha", m.alpha);
             json.addProperty(m.name() + ".amount", m.amount);
             json.addProperty(m.name() + ".key", m.key);

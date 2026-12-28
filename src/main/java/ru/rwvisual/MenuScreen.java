@@ -221,7 +221,9 @@ public class MenuScreen extends Screen {
                 int cy = cardY(i);
                 if (!inside(mouseX, mouseY, cx, cy, CARD_W, CARD_H)) continue;
                 if (button == 1 || inside(mouseX, mouseY, cx + 6, cy + 19, 74, 14)) {
-                    client.setScreen(m == Module.CROSSHAIR ? new CrosshairScreen(this) : new SettingsScreen(m, this));
+                    client.setScreen(m == Module.CROSSHAIR ? new CrosshairScreen(this)
+                            : m == Module.HIT_SOUND || m == Module.CRIT_SOUND ? new SoundScreen(m, this)
+                            : new SettingsScreen(m, this));
                 } else {
                     m.enabled = !m.enabled;
                     Hud.notify(m);

@@ -8,9 +8,8 @@ import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.sound.SoundEvent;
+import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
 import ru.rwvisual.mixin.SimpleOptionAccessor;
 
 /** Логика, которая выполняется каждый тик. Всё только на стороне клиента. */
@@ -21,16 +20,10 @@ public final class Effects {
     private static boolean sprintForced;
     private static int alertCooldown;
 
-    private static final String[] SOUNDS = {"entity.experience_orb.pickup", "block.note_block.bell",
-            "block.note_block.pling", "block.amethyst_block.chime", "entity.arrow.hit_player"};
     private static LivingEntity lastTarget;
     private static int lastTargetTicks;
     public static long lastHit;
     public static int combo;
-
-    public static void playHitSound(PlayerEntity player) {
-        player.playSound(SoundEvent.of(Identifier.ofVanilla(SOUNDS[Module.HIT_SOUND.option])), 0.6f, 1.4f);
-    }
 
     public static void tick(MinecraftClient client) {
         while (RwVisual.menuKey.wasPressed()) {
@@ -53,6 +46,10 @@ public final class Effects {
                 client.player.sendMessage(Text.literal("[RW Visual] Метка поставлена"), true);
             }
         }
+        while (RwVisual.nearKey.wasPressed()) {
+            Near.send();
+        }
+        Near.tick(client);
         updateGamma(client);
         FpsBoost.update(client);
 
@@ -133,6 +130,15 @@ public final class Effects {
         combo = System.currentTimeMillis() - lastHit < 3000 ? combo + 1 : 1;
         lastHit = System.currentTimeMillis();
         WorldFx.hit((LivingEntity) target);
-        if (Module.HIT_SOUND.enabled) playHitSound(player);
+        ClientPlayerEntity self = client.player;
+        // условия крита: падаем, не в воде и не на лестнице, удар заряжен, не бежим
+        boolean crit = self.fallDistance > 0 && !self.isOnGround() && !self.isClimbing()
+                && !self.isTouchingWater() && !self.hasVehicle() && !self.isSprinting()
+                && !self.hasStatusEffect(StatusEffects.BLINDNESS) && self.getAttackCooldownProgress(0.5f) > 0.9f;
+        if (crit && Module.CRIT_SOUND.enabled) {
+            Sounds.play(player, Module.CRIT_SOUND);
+        } else if (Module.HIT_SOUND.enabled) {
+            Sounds.play(player, Module.HIT_SOUND);
+        }
     }
 }

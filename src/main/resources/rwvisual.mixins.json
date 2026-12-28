@@ -7,7 +7,9 @@
     "GameRendererMixin",
     "InGameHudMixin",
     "OverlayMixin",
-    "TimeMixin"
+    "TimeMixin",
+    "FogMixin",
+    "HandledScreenAccessor"
   ],
   "injectors": { "defaultRequire": 1 }
 }

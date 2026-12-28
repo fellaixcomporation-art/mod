@@ -21,4 +21,9 @@ public class OverlayMixin {
     private static void rwvisual$fireRestore(MatrixStack matrices, VertexConsumerProvider consumers, CallbackInfo ci) {
         matrices.pop();
     }
+
+    @Inject(method = "renderUnderwaterOverlay", at = @At("HEAD"), cancellable = true)
+    private static void rwvisual$noWater(CallbackInfo ci) {
+        if (Module.WATER_VIEW.enabled) ci.cancel();
+    }
 }

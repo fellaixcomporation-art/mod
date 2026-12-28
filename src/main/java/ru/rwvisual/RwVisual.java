@@ -4,6 +4,8 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
@@ -20,6 +22,7 @@ public class RwVisual implements ClientModInitializer {
     public static KeyBinding menuKey;
     public static KeyBinding zoomKey;
     public static KeyBinding markKey;
+    public static KeyBinding nearKey;
 
     /** Читаем клавишу напрямую: C занята и самой игрой, поэтому обычная проверка не срабатывает. */
     public static boolean zooming() {
@@ -48,6 +51,16 @@ public class RwVisual implements ClientModInitializer {
 
         markKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "Поставить метку", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_B, "RW Visual"));
+
+        ScreenEvents.AFTER_INIT.register((client, screen, width, height) ->
+                ScreenEvents.afterRender(screen).register((s, ctx, x, y, delta) -> Scroller.frame(s)));
+
+        nearKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "Команда /near", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_N, "RW Visual"));
+
+        ClientSendMessageEvents.COMMAND.register(Near::onCommand);
+        ClientReceiveMessageEvents.ALLOW_GAME.register(
+                (message, overlay) -> overlay || Near.onMessage(message.getString()));
 
         // Пока открыт чат, блоки на экране можно перетаскивать
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {

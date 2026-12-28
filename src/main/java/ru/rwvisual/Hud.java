@@ -9,20 +9,16 @@ import net.minecraft.client.option.KeyBinding;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.text.Text;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.world.RaycastContext;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
 
 import java.time.LocalTime;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -175,7 +171,8 @@ public final class Hud {
         if (!mark.isEmpty()) element(ctx, Module.WATERMARK, 4, 4, () -> card(ctx, Module.WATERMARK, mark));
 
         List<String> info = infoLines(client, player);
-        if (!info.isEmpty()) element(ctx, Module.COORDS, 4, 24, () -> card(ctx, Module.COORDS, info));
+        if (!info.isEmpty()) element(ctx, Module.SPEED, 4, 44, () -> card(ctx, Module.SPEED, info));
+        if (Module.COORDS.enabled) element(ctx, Module.COORDS, 4, 23, () -> coords(ctx, client, player));
 
         if (Module.POTIONS.enabled) {
             List<String> potions = new ArrayList<>();
@@ -188,7 +185,7 @@ public final class Hud {
             element(ctx, Module.POTIONS, 4, h * 0.4f, () -> card(ctx, Module.POTIONS, potions));
         }
         if (Module.NEAR.enabled) {
-            List<String> near = nearLines(client, player);
+            List<String> near = Near.lines();
             element(ctx, Module.NEAR, w - lastWidth(Module.NEAR) - 4, h * 0.3f, () -> card(ctx, Module.NEAR, near));
         }
         if (Module.ARRAY_LIST.enabled) {
@@ -237,14 +234,6 @@ public final class Hud {
             double dz = player.getZ() - player.prevZ;
             lines.add(String.format("%.1f бл/с", Math.sqrt(dx * dx + dz * dz) * 20));
         }
-        if (Module.COORDS.enabled) {
-            int x = player.getBlockX();
-            int z = player.getBlockZ();
-            lines.add("XYZ " + x + " " + player.getBlockY() + " " + z);
-            boolean nether = client.world.getRegistryKey().getValue().getPath().equals("the_nether");
-            lines.add(nether ? "Мир: " + (x * 8) + " " + (z * 8)
-                    : "Ад: " + Math.floorDiv(x, 8) + " " + Math.floorDiv(z, 8));
-        }
         if (Module.BIOME.enabled) {
             lines.add("Биом: " + client.world.getBiome(player.getBlockPos()).getKey()
                     .map(k -> Text.translatable(k.getValue().toTranslationKey("biome")).getString()).orElse("?"));
@@ -265,42 +254,30 @@ public final class Hud {
         return lines;
     }
 
-    private record Seen(String name, int distance, long time) {}
-
-    private static final java.util.Map<java.util.UUID, Seen> SEEN = new java.util.HashMap<>();
-
-    /** Есть ли прямая видимость хотя бы до головы, тела или ног. Стекло не мешает, стены мешают. */
-    private static boolean visible(MinecraftClient client, ClientPlayerEntity player, PlayerEntity other) {
-        Vec3d eye = player.getEyePos();
-        double[] heights = {other.getStandingEyeHeight(), other.getHeight() / 2, 0.15};
-        for (double height : heights) {
-            Vec3d point = other.getPos().add(0, height, 0);
-            if (client.world.raycast(new RaycastContext(eye, point, RaycastContext.ShapeType.VISUAL,
-                    RaycastContext.FluidHandling.NONE, player)).getType() == HitResult.Type.MISS) {
-                return true;
-            }
+    /** Компактная строка координат с пересчётом ад/мир. */
+    private static int[] coords(DrawContext ctx, MinecraftClient client, ClientPlayerEntity player) {
+        Module m = Module.COORDS;
+        int color = Config.of(m);
+        int px = player.getBlockX();
+        int pz = player.getBlockZ();
+        boolean nether = client.world.getRegistryKey().getValue().getPath().equals("the_nether");
+        String other = (nether ? "Мир " : "Ад ") + (nether ? px * 8 : Math.floorDiv(px, 8))
+                + " " + (nether ? pz * 8 : Math.floorDiv(pz, 8));
+        String[] letters = {"X", "Y", "Z"};
+        String[] values = {String.valueOf(px), String.valueOf(player.getBlockY()), String.valueOf(pz)};
+        int width = 12 + Ui.width(other) + 8;
+        for (int i = 0; i < 3; i++) width += Ui.width(letters[i]) + Ui.width(values[i]) + 9;
+        Ui.round(ctx, 0, 0, width, 17, 8, back(m));
+        int x = 8;
+        for (int i = 0; i < 3; i++) {
+            Ui.draw(ctx, letters[i], x, 4, color);
+            x += Ui.width(letters[i]) + 3;
+            Ui.draw(ctx, values[i], x, 4, 0xFFFFFFFF);
+            x += Ui.width(values[i]) + 6;
         }
-        return false;
-    }
-
-    /** Только те, кого и так видно, и без инвизок. Имя держится секунду, чтобы список не мигал. */
-    private static List<String> nearLines(MinecraftClient client, ClientPlayerEntity player) {
-        long now = System.currentTimeMillis();
-        for (PlayerEntity other : client.world.getPlayers()) {
-            if (other == player || other.isInvisible() || other.isSpectator()) {
-                SEEN.remove(other.getUuid());
-                continue;
-            }
-            if (player.distanceTo(other) <= 128 && visible(client, player, other)) {
-                SEEN.put(other.getUuid(), new Seen(other.getName().getString(), (int) player.distanceTo(other), now));
-            }
-        }
-        SEEN.values().removeIf(seen -> now - seen.time() > 1000);
-        return SEEN.values().stream()
-                .sorted(Comparator.comparingInt(Seen::distance))
-                .limit(8)
-                .map(seen -> seen.name() + "  " + seen.distance() + " м")
-                .toList();
+        Ui.round(ctx, x, 2, Ui.width(other) + 8, 13, 6, Config.alpha(color, 0.28f * m.alpha));
+        Ui.draw(ctx, other, x + 4, 4, 0xFFDDDDEE);
+        return new int[]{width, 17};
     }
 
     private static int[] arrayList(DrawContext ctx) {
