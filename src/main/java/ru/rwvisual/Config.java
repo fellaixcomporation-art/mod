@@ -10,7 +10,9 @@ import java.nio.file.Path;
 
 public final class Config {
     public static final int[] COLORS = {0xFF8B5CF6, 0xFF38BDF8, 0xFF34D399, 0xFFF472B6, 0xFFFBBF24, 0xFFF87171};
+    /** -1 - свой цвет темы из палитры. */
     public static int color = 0;
+    public static int themeRgb = 0x8B5CF6;
 
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("rwvisual.json");
 
@@ -21,6 +23,7 @@ public final class Config {
     public static JsonObject backup;
 
     public static int of(Module m) {
+        if (m.color == -2) return 0xFF000000 | m.rgb;
         if (m.color < 0) return accent();
         if (m.color < PALETTE.length) return PALETTE[m.color];
         float hue = (System.currentTimeMillis() % 4000) / 4000f;
@@ -33,14 +36,15 @@ public final class Config {
     }
 
     public static int accent() {
-        return COLORS[color];
+        return color < 0 ? 0xFF000000 | themeRgb : COLORS[color];
     }
 
     public static void load() {
         if (!Files.exists(FILE)) return;
         try {
             JsonObject json = new Gson().fromJson(Files.readString(FILE, StandardCharsets.UTF_8), JsonObject.class);
-            if (json.has("color")) color = Math.floorMod(json.get("color").getAsInt(), COLORS.length);
+            if (json.has("color")) color = Math.max(-1, Math.min(COLORS.length - 1, json.get("color").getAsInt()));
+            if (json.has("themeRgb")) themeRgb = json.get("themeRgb").getAsInt();
             if (json.has("waypoints")) {
                 Waypoint.ALL.clear();
                 for (com.google.gson.JsonElement element : json.getAsJsonArray("waypoints")) {
@@ -59,6 +63,7 @@ public final class Config {
                 if (json.has(m.name() + ".x")) m.x = json.get(m.name() + ".x").getAsFloat();
                 if (json.has(m.name() + ".y")) m.y = json.get(m.name() + ".y").getAsFloat();
                 if (json.has(m.name() + ".file")) m.file = json.get(m.name() + ".file").getAsString();
+                if (json.has(m.name() + ".rgb")) m.rgb = json.get(m.name() + ".rgb").getAsInt();
                 if (json.has(m.name())) m.enabled = json.get(m.name()).getAsBoolean();
                 if (m.options.length > 0 && json.has(m.name() + ".opt")) {
                     m.option = Math.floorMod(json.get(m.name() + ".opt").getAsInt(), m.options.length);
@@ -72,8 +77,10 @@ public final class Config {
     public static void save() {
         JsonObject json = new JsonObject();
         json.addProperty("color", color);
+        json.addProperty("themeRgb", themeRgb);
         for (Module m : Module.values()) {
             json.addProperty(m.name(), m.enabled);
+            json.addProperty(m.name() + ".rgb", m.rgb);
             json.addProperty(m.name() + ".file", m.file);
             json.addProperty(m.name() + ".alpha", m.alpha);
             json.addProperty(m.name() + ".amount", m.amount);

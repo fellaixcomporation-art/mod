@@ -2,6 +2,7 @@ package ru.rwvisual;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
+import org.lwjgl.glfw.GLFW;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
@@ -19,6 +20,7 @@ public final class Effects {
     private static boolean wasDead;
     private static boolean sprintForced;
     private static int alertCooldown;
+    private static int age;
 
     private static LivingEntity lastTarget;
     private static int lastTargetTicks;
@@ -31,8 +33,12 @@ public final class Effects {
         }
         for (Module m : Module.values()) {
             if (m.key < 0) continue;
-            boolean down = client.currentScreen == null && client.player != null
-                    && InputUtil.isKeyPressed(client.getWindow().getHandle(), m.key);
+            boolean down = false;
+            if (client.currentScreen == null && client.player != null) {
+                long window = client.getWindow().getHandle();
+                down = m.key >= 1000 ? GLFW.glfwGetMouseButton(window, m.key - 1000) == GLFW.GLFW_PRESS
+                        : InputUtil.isKeyPressed(window, m.key);
+            }
             if (down && !m.keyDown) {
                 m.enabled = !m.enabled;
                 Hud.notify(m);
@@ -50,6 +56,14 @@ public final class Effects {
             Near.send();
         }
         Near.tick(client);
+        Clone.tick(client);
+        while (RwVisual.copyKey.wasPressed()) {
+            if (Module.COPY_COORDS.enabled && client.player != null) {
+                client.keyboard.setClipboard(client.player.getBlockX() + " " + client.player.getBlockY()
+                        + " " + client.player.getBlockZ());
+                client.player.sendMessage(Text.literal("[MinusVisual] Координаты скопированы"), true);
+            }
+        }
         updateGamma(client);
         FpsBoost.update(client);
 
@@ -81,6 +95,15 @@ public final class Effects {
                     + player.getBlockX() + " " + player.getBlockY() + " " + player.getBlockZ()), false);
         }
         wasDead = dead;
+
+        if (age++ % 200 == 0) {
+            if (Module.FOOD_ALERT.enabled && player.getHungerManager().getFoodLevel() <= 6) {
+                player.sendMessage(Text.literal("§6Пора поесть"), true);
+            }
+            if (Module.FULL_INV.enabled && player.getInventory().getEmptySlot() == -1) {
+                player.sendMessage(Text.literal("§eИнвентарь заполнен"), true);
+            }
+        }
 
         if (alertCooldown > 0) alertCooldown--;
         if (Module.DURABILITY_ALERT.enabled && alertCooldown == 0) {

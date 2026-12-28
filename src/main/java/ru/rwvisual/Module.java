@@ -28,6 +28,9 @@ public enum Module {
     HALO("Нимб (3 лицо)", Category.VISUAL, false),
     NEAR("Панель /near", Category.HUD, false, "50", "60", "100", "200", "Обычная"),
     NEAR_AUTO("Авто-обновление /near", Category.HUD, true, "15 с", "10 с", "30 с", "60 с"),
+    STOPWATCH("Секундомер", Category.HUD, false),
+    BINDS("Бинд", Category.VISUAL, false),
+    CLONE("Клон игрока", Category.VISUAL, false),
     WAYPOINTS("Метки на экране", Category.VISUAL, true),
     WATER_VIEW("Видимость в воде", Category.VISUAL, false),
     LAVA_VIEW("Видимость в лаве", Category.VISUAL, false),
@@ -44,12 +47,17 @@ public enum Module {
     TARGET_RING("Кольцо вокруг цели", Category.VISUAL, false),
     CHINA_HAT("Шляпа (3 лицо)", Category.VISUAL, false),
     BLOCK_OVERLAY("Подсветка блока", Category.VISUAL, false, "Заливка", "Градиент", "Пульс", "Перелив",
-            "Полосы", "Сканер", "Клетка", "Контур", "Огонь", "Радуга"),
+            "Полосы", "Сканер", "Клетка", "Контур", "Огонь", "Радуга",
+            "Вода", "Лава", "Космос", "Голограмма", "Кристалл"),
     TIME_CHANGER("Время суток", Category.VISUAL, false, "Закат", "Ночь", "День", "Утро"),
     LOW_FIRE("Низкий огонь", Category.VISUAL, true),
     NO_HURT_CAM("Без тряски камеры", Category.VISUAL, true),
 
     PREDICT("Траектория перла", Category.UTIL, false),
+    DROP_LOCK("Защита от выброса", Category.UTIL, false),
+    FOOD_ALERT("Напоминание о еде", Category.UTIL, false),
+    FULL_INV("Инвентарь заполнен", Category.UTIL, false),
+    COPY_COORDS("Копировать XYZ (H)", Category.UTIL, true),
     FPS_BOOST("Буст FPS", Category.UTIL, false, "Мягкий", "Сильный", "Максимум"),
     FULLBRIGHT("Fullbright", Category.UTIL, true),
     ZOOM("Зум (клавиша C)", Category.UTIL, true, "4x", "2x", "8x"),
@@ -82,6 +90,8 @@ public enum Module {
     public String file = "";
     /** -1 - цвет темы, дальше номер из палитры. */
     public int color = -1;
+    /** Свой цвет из палитры, действует когда color == -2. */
+    public int rgb = 0x8B5CF6;
     public float size = 1f;
     public float speed = 1f;
     public float alpha = 1f;
@@ -97,7 +107,7 @@ public enum Module {
     public Module owner() {
         return switch (this) {
             case FPS, PING, CLOCK -> WATERMARK;
-            case BIOME, MEMORY, HAND_ITEM, SESSION -> SPEED;
+            case BIOME, MEMORY, HAND_ITEM, SESSION, STOPWATCH -> SPEED;
             default -> this;
         };
     }

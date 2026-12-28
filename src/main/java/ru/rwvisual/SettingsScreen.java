@@ -23,6 +23,7 @@ public class SettingsScreen extends Screen {
     }
 
     public static String keyName(int code) {
+        if (code >= 1000) return "Мышь " + (code - 999);
         return InputUtil.Type.KEYSYM.createFromCode(code).getLocalizedText().getString();
     }
 
@@ -88,14 +89,17 @@ public class SettingsScreen extends Screen {
         }
 
         y += extra();
-        Ui.draw(ctx, "Цвет  (T - тема, R - радуга)", x + 12, y + 64, 0xFF9C9AAE);
-        for (int i = 0; i <= Config.PALETTE.length + 1; i++) {
-            int cx = x + 12 + i * 25;
-            int color = i - 1;
-            if (module.color == color) Ui.round(ctx, cx - 2, y + 74, 22, 22, 11, 0xFFFFFFFF);
-            int fill = color < 0 ? Config.accent() : color < Config.PALETTE.length ? Config.PALETTE[color] : 0xFF35324A;
-            Ui.round(ctx, cx, y + 76, 18, 18, 9, fill);
-            if (color < 0) Ui.center(ctx, "T", cx + 9, y + 81, 0xFFFFFFFF);
+        Ui.draw(ctx, "Цвет  (T - тема, R - радуга, + - свой)", x + 12, y + 64, 0xFF9C9AAE);
+        for (int i = 0; i <= Config.PALETTE.length + 2; i++) {
+            int cx = x + 12 + i * 23;
+            boolean plus = i == Config.PALETTE.length + 2;
+            int color = plus ? -2 : i - 1;
+            if (module.color == color) Ui.round(ctx, cx - 2, y + 75, 21, 21, 10.5f, 0xFFFFFFFF);
+            int fill = plus ? 0xFF000000 | module.rgb : color < 0 ? Config.accent()
+                    : color < Config.PALETTE.length ? Config.PALETTE[color] : 0xFF35324A;
+            Ui.round(ctx, cx, y + 77, 17, 17, 8.5f, fill);
+            if (color == -1) Ui.center(ctx, "T", cx + 9, y + 81, 0xFFFFFFFF);
+            if (plus) Ui.center(ctx, "+", cx + 9, y + 81, 0xFFFFFFFF);
             if (color == Config.PALETTE.length) Ui.center(ctx, "R", cx + 9, y + 81, 0xFFFFFFFF);
         }
 
@@ -133,6 +137,13 @@ public class SettingsScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (binding && button >= 2) {
+            module.key = 1000 + button;
+            module.keyDown = true;
+            binding = false;
+            Config.save();
+            return true;
+        }
         int x = left();
         int y = top();
         if (inside(mouseX, mouseY, x + W - 62, y + 7, 52, 16)) {
@@ -146,7 +157,12 @@ public class SettingsScreen extends Screen {
         }
         y += extra();
         for (int i = 0; i <= Config.PALETTE.length + 1; i++) {
-            if (inside(mouseX, mouseY, x + 12 + i * 25, y + 76, 18, 18)) module.color = i - 1;
+            if (inside(mouseX, mouseY, x + 12 + i * 23, y + 77, 17, 17)) module.color = i - 1;
+        }
+        if (inside(mouseX, mouseY, x + 12 + (Config.PALETTE.length + 2) * 23, y + 77, 17, 17)) {
+            module.color = -2;
+            client.setScreen(new ColorScreen(this, module.rgb, rgb -> module.rgb = rgb));
+            return true;
         }
         for (int i = 0; i < SLIDERS.length; i++) {
             if (inside(mouseX, mouseY, x + 74, y + 101 + i * 17, 162, 16)) dragging = i;

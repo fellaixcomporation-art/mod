@@ -7,11 +7,13 @@ import net.minecraft.text.Text;
 /** Выбор звука: нажатие выбирает и сразу проигрывает. */
 public class SoundScreen extends Screen {
     private static final int W = 320;
-    private static final int H = 254;
+    private static final int H = 236;
 
     private final Module module;
     private final Screen parent;
     private int dragging = -1;
+    /** false - ванильные звуки, true - наши и свои файлы. */
+    private boolean custom;
     private int page;
     private java.util.List<String> files = java.util.List.of();
     private long scanned;
@@ -20,6 +22,7 @@ public class SoundScreen extends Screen {
         super(Text.literal(module.title));
         this.module = module;
         this.parent = parent;
+        this.custom = !module.file.isEmpty();
     }
 
     private int left() {
@@ -46,29 +49,47 @@ public class SoundScreen extends Screen {
         Ui.draw(ctx, module.title, x + 12, y + 11, 0xFFFFFFFF);
         button(ctx, x + W - 62, y + 7, 52, module.enabled ? "Вкл" : "Выкл", module.enabled);
 
-        for (int i = 0; i < module.options.length; i++) {
-            int bx = x + 10 + i % 3 * 101;
-            int by = y + 32 + i / 3 * 21;
-            boolean hover = inside(mouseX, mouseY, bx, by, 98, 18);
-            Ui.round(ctx, bx, by, 98, 18, 7, i == module.option && module.file.isEmpty() ? color : hover ? 0xFF3A3652 : 0xFF2A263B);
-            Ui.center(ctx, "♪ " + module.options[i], bx + 49, by + 5, 0xFFFFFFFF);
-        }
+        button(ctx, x + 10, y + 28, 148, "Ванильные", !custom);
+        button(ctx, x + 162, y + 28, 148, "Кастомные", custom);
+
         // папку перечитываем раз в секунду, чтобы новый файл появлялся сам
         if (System.currentTimeMillis() - scanned > 1000) {
             files = CustomSounds.list();
             scanned = System.currentTimeMillis();
         }
-        page = Math.max(0, Math.min(page, (files.size() - 1) / 6));
-        Ui.draw(ctx, files.isEmpty() ? "Свои: положите .wav или .ogg в папку" : "Свои звуки (колёсико - дальше)",
-                x + 12, y + 141, 0xFF9C9AAE);
-        button(ctx, x + W - 102, y + 136, 92, "Открыть папку", false);
-        for (int i = 0; i < 6 && page * 6 + i < files.size(); i++) {
-            String name = files.get(page * 6 + i);
-            button(ctx, x + 10 + i % 3 * 101, y + 156 + i / 3 * 19, 98, Ui.trim(name, 92), name.equals(module.file));
+        page = Math.max(0, Math.min(page, (count() - 1) / 15));
+        for (int i = 0; i < 15 && page * 15 + i < count(); i++) {
+            int index = page * 15 + i;
+            int bx = x + 10 + i % 3 * 101;
+            int by = y + 50 + i / 3 * 21;
+            boolean hover = inside(mouseX, mouseY, bx, by, 98, 18);
+            boolean chosen = custom ? id(index).equals(module.file) : module.file.isEmpty() && index == module.option;
+            Ui.round(ctx, bx, by, 98, 18, 7, chosen ? color : hover ? 0xFF3A3652 : 0xFF2A263B);
+            Ui.center(ctx, Ui.trim("♪ " + label(index), 92), bx + 49, by + 5, 0xFFFFFFFF);
         }
-        slider(ctx, y + 196, "Громкость", module.amount);
-        slider(ctx, y + 213, "Высота", module.speed);
-        button(ctx, x + W / 2 - 50, y + 232, 100, "Назад", true);
+        if (custom) {
+            Ui.draw(ctx, "Свои файлы: колёсико - дальше", x + 12, y + 161, 0xFF9C9AAE);
+            button(ctx, x + W - 102, y + 156, 92, "Открыть папку", false);
+        }
+        slider(ctx, y + 176, "Громкость", module.amount);
+        slider(ctx, y + 193, "Высота", module.speed);
+        button(ctx, x + W / 2 - 50, y + 214, 100, "Назад", true);
+    }
+
+    private int count() {
+        return custom ? CustomSounds.PACK.length + files.size() : module.options.length;
+    }
+
+    /** Имя, под которым звук сохраняется в настройках. */
+    private String id(int index) {
+        return index < CustomSounds.PACK.length ? "pack:" + CustomSounds.PACK[index]
+                : files.get(index - CustomSounds.PACK.length);
+    }
+
+    private String label(int index) {
+        if (!custom) return module.options[index];
+        return index < CustomSounds.PACK.length ? CustomSounds.PACK_TITLES[index]
+                : files.get(index - CustomSounds.PACK.length);
     }
 
     private void button(DrawContext ctx, int x, int y, int w, String text, boolean active) {
@@ -108,30 +129,36 @@ public class SoundScreen extends Screen {
             module.enabled = !module.enabled;
             Hud.notify(module);
         }
-        for (int i = 0; i < module.options.length; i++) {
-            if (inside(mouseX, mouseY, x + 10 + i % 3 * 101, y + 32 + i / 3 * 21, 98, 18)) {
-                module.option = i;
-                module.file = "";
+        if (inside(mouseX, mouseY, x + 10, y + 28, 148, 16)) {
+            custom = false;
+            page = 0;
+        }
+        if (inside(mouseX, mouseY, x + 162, y + 28, 148, 16)) {
+            custom = true;
+            page = 0;
+        }
+        for (int i = 0; i < 15 && page * 15 + i < count(); i++) {
+            if (inside(mouseX, mouseY, x + 10 + i % 3 * 101, y + 50 + i / 3 * 21, 98, 18)) {
+                int index = page * 15 + i;
+                if (custom) {
+                    module.file = id(index);
+                    CustomSounds.reload();
+                } else {
+                    module.option = index;
+                    module.file = "";
+                }
                 module.enabled = true;
                 preview();
             }
         }
-        if (inside(mouseX, mouseY, x + W - 102, y + 136, 92, 16)) {
+        if (custom && inside(mouseX, mouseY, x + W - 102, y + 156, 92, 16)) {
             CustomSounds.list();
             net.minecraft.util.Util.getOperatingSystem().open(CustomSounds.FOLDER.toFile());
         }
-        for (int i = 0; i < 6 && page * 6 + i < files.size(); i++) {
-            if (inside(mouseX, mouseY, x + 10 + i % 3 * 101, y + 156 + i / 3 * 19, 98, 16)) {
-                module.file = files.get(page * 6 + i);
-                module.enabled = true;
-                CustomSounds.reload();
-                preview();
-            }
-        }
-        if (inside(mouseX, mouseY, x + 78, y + 196, 202, 16)) dragging = 0;
-        if (inside(mouseX, mouseY, x + 78, y + 213, 202, 16)) dragging = 1;
+        if (inside(mouseX, mouseY, x + 78, y + 176, 202, 16)) dragging = 0;
+        if (inside(mouseX, mouseY, x + 78, y + 193, 202, 16)) dragging = 1;
         slide(mouseX);
-        if (inside(mouseX, mouseY, x + W / 2 - 50, y + 232, 100, 16)) close();
+        if (inside(mouseX, mouseY, x + W / 2 - 50, y + 214, 100, 16)) close();
         Config.save();
         return true;
     }

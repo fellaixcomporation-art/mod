@@ -10,6 +10,7 @@
     "TimeMixin",
     "FogMixin",
     "SoundMixin",
+    "DropMixin",
     "HandledScreenAccessor"
   ],
   "injectors": { "defaultRequire": 1 }

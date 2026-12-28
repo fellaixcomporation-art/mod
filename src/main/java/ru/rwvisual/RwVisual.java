@@ -11,10 +11,12 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.ChatScreen;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.ActionResult;
 import org.lwjgl.glfw.GLFW;
 
@@ -23,6 +25,7 @@ public class RwVisual implements ClientModInitializer {
     public static KeyBinding zoomKey;
     public static KeyBinding markKey;
     public static KeyBinding nearKey;
+    public static KeyBinding copyKey;
 
     /** Читаем клавишу напрямую: C занята и самой игрой, поэтому обычная проверка не срабатывает. */
     public static boolean zooming() {
@@ -62,6 +65,13 @@ public class RwVisual implements ClientModInitializer {
         ClientReceiveMessageEvents.ALLOW_GAME.register(
                 (message, overlay) -> overlay || Near.onMessage(message.getString()));
 
+        copyKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "Копировать координаты", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_H, "MinusVisual"));
+
+        // клон не настоящий: удар по нему не уходит на сервер, но эффекты показываются
+        UseEntityCallback.EVENT.register((player, world, hand, entity, hit) ->
+                Clone.is(entity) ? ActionResult.FAIL : ActionResult.PASS);
+
         // Пока открыт чат, блоки на экране можно перетаскивать
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (!(screen instanceof ChatScreen)) return;
@@ -81,6 +91,10 @@ public class RwVisual implements ClientModInitializer {
         WorldRenderEvents.AFTER_ENTITIES.register(WorldFx::render);
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (world.isClient) Effects.onAttack(player, entity);
+            if (world.isClient && Clone.is(entity)) {
+                ((LivingEntity) entity).animateDamage(player.getYaw());
+                return ActionResult.FAIL;
+            }
             return ActionResult.PASS;
         });
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {

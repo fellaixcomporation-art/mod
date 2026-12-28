@@ -428,7 +428,11 @@ public final class WorldFx {
 
     /** Точка внутри грани: u и v от 0 до 1. */
     private static Vec3d on(Vec3d a, Vec3d b, Vec3d c, Vec3d d, double u, double v) {
-        return a.lerp(b, u).lerp(d.lerp(c, u), v);
+        return mix(mix(a, b, u), mix(d, c, u), v);
+    }
+
+    private static Vec3d mix(Vec3d a, Vec3d b, double t) {
+        return a.add(b.subtract(a).multiply(t));
     }
 
     private static void face(Module m, Vec3d a, Vec3d b, Vec3d c, Vec3d d, double time) {
@@ -445,8 +449,19 @@ public final class WorldFx {
                 int color = Config.alpha(base, 0.08f + 0.45f * pulse);
                 quad(a, b, c, d, color, color, color, color);
             }
-            case 3 -> quad(a, b, c, d, shine(base, time), shine(base, time + 1.5),
-                    shine(base, time + 3), shine(base, time + 4.5));
+            case 3, 10, 11, 12, 13, 14 -> {
+                int n = 10;
+                for (int i = 0; i < n; i++) {
+                    for (int j = 0; j < n; j++) {
+                        Vec3d p = on(a, b, c, d, i / (double) n, j / (double) n);
+                        Vec3d q = on(a, b, c, d, (i + 1) / (double) n, j / (double) n);
+                        Vec3d r = on(a, b, c, d, (i + 1) / (double) n, (j + 1) / (double) n);
+                        Vec3d t = on(a, b, c, d, i / (double) n, (j + 1) / (double) n);
+                        quad(p, q, r, t, surface(m, p, time), surface(m, q, time),
+                                surface(m, r, time), surface(m, t, time));
+                    }
+                }
+            }
             case 4 -> {
                 for (int i = 0; i < 8; i++) {
                     float wave = 0.5f + 0.5f * (float) Math.sin(i * Math.PI / 2 - time * 6);
@@ -485,13 +500,34 @@ public final class WorldFx {
         }
     }
 
-    /** Цвет функции, по которому пробегает белый блик. */
-    private static int shine(int base, double time) {
-        float t = 0.5f + 0.5f * (float) Math.sin(time * 2);
-        return Anim.mix(Config.alpha(base, 0.3f), 0x8CFFFFFF, t);
+    /** Плавный цвет в точке: соседние грани стыкуются без швов. */
+    private static int surface(Module m, Vec3d p, double time) {
+        int base = Config.of(m);
+        double wave = (Math.sin(p.x * 5 + time * 1.7) + Math.sin(p.y * 6 - time * 2.1)
+                + Math.sin(p.z * 5 + time * 1.3) + Math.sin((p.x + p.y + p.z) * 3 + time)) / 4;
+        float soft = (float) (wave * 0.5 + 0.5);
+        return switch (m.option) {
+            // вода: тонкие яркие прожилки света
+            case 10 -> Anim.mix(0x662A7BD0, 0xD0D8F6FF, (float) Math.pow(1 - Math.abs(wave), 6));
+            // лава: тёмная корка и раскалённые пятна
+            case 11 -> soft < 0.5f ? Anim.mix(0xA0300500, 0xB0E0400A, soft * 2)
+                    : Anim.mix(0xB0E0400A, 0xE0FFD84A, (soft - 0.5f) * 2);
+            // космос: фиолетовые туманности и мерцающие звёзды
+            case 12 -> {
+                double star = Math.sin(p.x * 91.7 + p.y * 53.3) * Math.sin(p.z * 77.1 + p.y * 31.9 + time * 2);
+                yield star > 0.82 ? 0xE0FFFFFF : Anim.mix(0xB0090620, 0xA07A35C8, soft);
+            }
+            // голограмма: бегущие строки развёртки
+            case 13 -> Config.alpha(base, 0.08f + 0.5f * (float) Math.pow(Math.sin(p.y * 40 - time * 6) * 0.5 + 0.5, 4)
+                    + 0.15f * soft);
+            // кристалл: радужные блики поверх цвета функции
+            case 14 -> Anim.mix(Config.alpha(base, 0.3f), hue(wave * 4 + time), (float) Math.pow(soft, 2));
+            // перелив: цвет плавно переходит в белый блик
+            default -> Anim.mix(Config.alpha(base, 0.28f), 0xB0FFFFFF, (float) Math.pow(soft, 4));
+        };
     }
 
     private static int hue(double time) {
-        return Config.alpha(java.awt.Color.HSBtoRGB((float) (time / 4 % 1), 0.75f, 1f), 0.4f);
+        return Config.alpha(java.awt.Color.HSBtoRGB((float) (time / 4 - Math.floor(time / 4)), 0.75f, 1f), 0.4f);
     }
 }

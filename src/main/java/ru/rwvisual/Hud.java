@@ -44,6 +44,7 @@ public final class Hud {
     private static float lowShow;
     private static long targetSince;
     private static boolean editing;
+    private static long stopwatch;
 
     private static Module dragged;
     private static float dragX;
@@ -246,6 +247,13 @@ public final class Hud {
         if (Module.HAND_ITEM.enabled && !player.getMainHandStack().isEmpty()) {
             ItemStack held = player.getMainHandStack();
             lines.add(held.getName().getString() + " x" + held.getCount());
+        }
+        if (Module.STOPWATCH.enabled) {
+            if (stopwatch == 0) stopwatch = System.currentTimeMillis();
+            long t = System.currentTimeMillis() - stopwatch;
+            lines.add(String.format("Секундомер %02d:%02d.%d", t / 60000, t / 1000 % 60, t / 100 % 10));
+        } else {
+            stopwatch = 0;
         }
         if (Module.SESSION.enabled) {
             long s = (System.currentTimeMillis() - START) / 1000;

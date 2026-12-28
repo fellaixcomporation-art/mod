@@ -100,7 +100,7 @@ public class MenuScreen extends Screen {
         ctx.getMatrices().translate(0f, slide * 30f, 0f);
         int x = left();
         int y = top();
-        Ui.center(ctx, "✦ MinusVisual", width / 2, y - 14, 0xFFFFFFFF);
+        Ui.center(ctx, "✦ MinusVisual 2.0", width / 2, y - 14, 0xFFFFFFFF);
         Ui.round(ctx, x - 1, y - 1, W + 2, H + 2, 13, Config.alpha(Config.accent(), 0.35f));
         Ui.round(ctx, x, y, W, H, 12, 0xF5100F18);
 
@@ -125,8 +125,12 @@ public class MenuScreen extends Screen {
         }
         ctx.disableScissor();
 
-        int dx = width / 2 - Config.COLORS.length * 9;
-        Ui.round(ctx, dx - 6, y + H + 6, Config.COLORS.length * 18 + 8, 20, 10, 0xF5100F18);
+        int dx = width / 2 - (Config.COLORS.length + 1) * 9;
+        Ui.round(ctx, dx - 6, y + H + 6, (Config.COLORS.length + 1) * 18 + 8, 20, 10, 0xF5100F18);
+        int plus = dx + Config.COLORS.length * 18;
+        if (Config.color < 0) Ui.round(ctx, plus - 2, y + H + 8, 16, 16, 8, 0xFFFFFFFF);
+        Ui.round(ctx, plus, y + H + 10, 12, 12, 6, 0xFF000000 | Config.themeRgb);
+        Ui.center(ctx, "+", plus + 6, y + H + 12, 0xFFFFFFFF);
         for (int i = 0; i < Config.COLORS.length; i++) {
             if (i == Config.color) Ui.round(ctx, dx + i * 18 - 2, y + H + 8, 16, 16, 8, 0xFFFFFFFF);
             Ui.round(ctx, dx + i * 18, y + H + 10, 12, 12, 6, Config.COLORS[i]);
@@ -152,7 +156,7 @@ public class MenuScreen extends Screen {
 
             boolean onButton = inside(mouseX, mouseY, cx + 6, cy + 19, 74, 14);
             Ui.round(ctx, cx + 6, cy + 19, 74, 14, 6, onButton ? Config.accent() : 0xFF302C47);
-            Ui.center(ctx, "⚙ Настроить", cx + 43, cy + 22, 0xFFFFFFFF);
+            Ui.center(ctx, m == Module.BINDS ? "⌨ Открыть" : "⚙ Настроить", cx + 43, cy + 22, 0xFFFFFFFF);
             if (m.key >= 0) Ui.draw(ctx, "[" + SettingsScreen.keyName(m.key) + "]", cx + 86, cy + 22, 0xFF77758A);
 
             int sx = cx + CARD_W - 31;
@@ -220,7 +224,9 @@ public class MenuScreen extends Screen {
                 int cx = cardX(i);
                 int cy = cardY(i);
                 if (!inside(mouseX, mouseY, cx, cy, CARD_W, CARD_H)) continue;
-                if (button == 1 || inside(mouseX, mouseY, cx + 6, cy + 19, 74, 14)) {
+                if (m == Module.BINDS) {
+                    client.setScreen(new BindScreen(this));
+                } else if (button == 1 || inside(mouseX, mouseY, cx + 6, cy + 19, 74, 14)) {
                     client.setScreen(m == Module.CROSSHAIR ? new CrosshairScreen(this)
                             : m == Module.HIT_SOUND || m == Module.CRIT_SOUND ? new SoundScreen(m, this)
                             : new SettingsScreen(m, this));
@@ -232,7 +238,12 @@ public class MenuScreen extends Screen {
                 return true;
             }
         }
-        int dx = width / 2 - Config.COLORS.length * 9;
+        int dx = width / 2 - (Config.COLORS.length + 1) * 9;
+        if (inside(mouseX, mouseY, dx + Config.COLORS.length * 18 - 2, y + H + 8, 16, 16)) {
+            Config.color = -1;
+            client.setScreen(new ColorScreen(this, Config.themeRgb, rgb -> Config.themeRgb = rgb));
+            return true;
+        }
         for (int i = 0; i < Config.COLORS.length; i++) {
             if (inside(mouseX, mouseY, dx + i * 18 - 2, y + H + 8, 16, 16)) {
                 Config.color = i;

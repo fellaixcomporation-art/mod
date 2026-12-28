@@ -33,6 +33,10 @@ public final class CustomSounds {
 
     private record Data(byte[] pcm, AudioFormat format) {}
 
+    /** Звуки, которые идут вместе с модом. */
+    public static final String[] PACK = {"bubble", "click", "neon", "coin", "laser", "bass", "crystal", "pop", "cyber", "blade", "metal", "bit", "drop", "whip", "gong"};
+    public static final String[] PACK_TITLES = {"Бабл", "Клик", "Неон", "Монета", "Лазер", "Бас", "Хрусталь", "Поп", "Кибер", "Клинок", "Металл", "8-бит", "Капля", "Хлыст", "Гонг"};
+
     public static List<String> list() {
         try {
             Files.createDirectories(FOLDER);
@@ -55,6 +59,13 @@ public final class CustomSounds {
     }
 
     private static Data load(String name) throws Exception {
+        if (name.startsWith("pack:")) {
+            String path = "/assets/rwvisual/sfx/" + name.substring(5) + ".wav";
+            try (AudioInputStream in = AudioSystem.getAudioInputStream(
+                    new java.io.BufferedInputStream(CustomSounds.class.getResourceAsStream(path)))) {
+                return new Data(in.readAllBytes(), in.getFormat());
+            }
+        }
         Path file = FOLDER.resolve(name);
         if (Files.size(file) > 5_000_000) throw new IllegalStateException("файл больше 5 МБ");
         if (name.toLowerCase(Locale.ROOT).endsWith(".wav")) {
