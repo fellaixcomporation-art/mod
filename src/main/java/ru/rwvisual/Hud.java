@@ -14,6 +14,8 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.text.Text;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.world.RaycastContext;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
 
@@ -263,22 +265,42 @@ public final class Hud {
         return lines;
     }
 
-    /** Только игроки, которых и так видно: не за стеной, не в инвизе и не крадутся. */
-    private static List<String> nearLines(MinecraftClient client, ClientPlayerEntity player) {
-        List<PlayerEntity> seen = new ArrayList<>();
-        for (PlayerEntity other : client.world.getPlayers()) {
-            if (other != player && !other.isInvisible() && !other.isSneaking()
-                    && player.distanceTo(other) <= 64 && player.canSee(other)) {
-                seen.add(other);
+    private record Seen(String name, int distance, long time) {}
+
+    private static final java.util.Map<java.util.UUID, Seen> SEEN = new java.util.HashMap<>();
+
+    /** Есть ли прямая видимость хотя бы до головы, тела или ног. Стекло не мешает, стены мешают. */
+    private static boolean visible(MinecraftClient client, ClientPlayerEntity player, PlayerEntity other) {
+        Vec3d eye = player.getEyePos();
+        double[] heights = {other.getStandingEyeHeight(), other.getHeight() / 2, 0.15};
+        for (double height : heights) {
+            Vec3d point = other.getPos().add(0, height, 0);
+            if (client.world.raycast(new RaycastContext(eye, point, RaycastContext.ShapeType.VISUAL,
+                    RaycastContext.FluidHandling.NONE, player)).getType() == HitResult.Type.MISS) {
+                return true;
             }
         }
-        seen.sort(Comparator.comparingDouble(player::distanceTo));
-        List<String> lines = new ArrayList<>();
-        for (int i = 0; i < Math.min(6, seen.size()); i++) {
-            PlayerEntity other = seen.get(i);
-            lines.add(other.getName().getString() + "  " + (int) player.distanceTo(other) + " м");
+        return false;
+    }
+
+    /** Только те, кого и так видно, и без инвизок. Имя держится секунду, чтобы список не мигал. */
+    private static List<String> nearLines(MinecraftClient client, ClientPlayerEntity player) {
+        long now = System.currentTimeMillis();
+        for (PlayerEntity other : client.world.getPlayers()) {
+            if (other == player || other.isInvisible() || other.isSpectator()) {
+                SEEN.remove(other.getUuid());
+                continue;
+            }
+            if (player.distanceTo(other) <= 128 && visible(client, player, other)) {
+                SEEN.put(other.getUuid(), new Seen(other.getName().getString(), (int) player.distanceTo(other), now));
+            }
         }
-        return lines;
+        SEEN.values().removeIf(seen -> now - seen.time() > 1000);
+        return SEEN.values().stream()
+                .sorted(Comparator.comparingInt(Seen::distance))
+                .limit(8)
+                .map(seen -> seen.name() + "  " + seen.distance() + " м")
+                .toList();
     }
 
     private static int[] arrayList(DrawContext ctx) {
@@ -499,16 +521,7 @@ public final class Hud {
             ctx.getMatrices().push();
             ctx.getMatrices().translate(w / 2f, h / 2f, 0f);
             ctx.getMatrices().scale(m.size, m.size, 1f);
-            if (m.option == 0) {
-                ctx.fill(-6, 0, -2, 1, color);
-                ctx.fill(3, 0, 7, 1, color);
-                ctx.fill(0, -6, 1, -2, color);
-                ctx.fill(0, 3, 1, 7, color);
-            } else if (m.option == 1) {
-                Ui.round(ctx, -1.5f, -1.5f, 3, 3, 1.5f, color);
-            } else {
-                outline(ctx, -4, -4, 5, 5, color);
-            }
+            Crosshairs.draw(ctx, m.option, -7, -7, 1, Config.alpha(color, m.alpha));
             ctx.getMatrices().pop();
         }
     }

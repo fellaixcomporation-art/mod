@@ -24,15 +24,20 @@ public class Waypoint {
         return server + "/" + client.world.getRegistryKey().getValue().getPath();
     }
 
+    /** Метка там, где стоит игрок. */
     public static void create(String name) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null) return;
+        create(name, client.player.getBlockX(), client.player.getBlockY(), client.player.getBlockZ());
+    }
+
+    public static void create(String name, int x, int y, int z) {
         Waypoint point = new Waypoint();
         point.name = name.isBlank() ? "Метка " + (ALL.size() + 1) : name;
         point.world = currentWorld();
-        point.x = client.player.getBlockX();
-        point.y = client.player.getBlockY();
-        point.z = client.player.getBlockZ();
+        point.x = x;
+        point.y = y;
+        point.z = z;
         point.color = ALL.size() % Config.PALETTE.length;
         ALL.add(point);
         Config.save();

@@ -77,7 +77,8 @@ public class SettingsScreen extends Screen {
 
         Ui.draw(ctx, "Вариант", x + 12, y + 31, 0xFF9C9AAE);
         if (module.options.length == 0) Ui.draw(ctx, "только один", x + 66, y + 31, 0xFF66647A);
-        for (int i = 0; i < module.options.length; i++) {
+        if (module == Module.CROSSHAIR) Ui.draw(ctx, "выбирается в галерее прицелов", x + 66, y + 31, 0xFF66647A);
+        for (int i = 0; module != Module.CROSSHAIR && i < module.options.length; i++) {
             button(ctx, x + 10 + i * 52, y + 42, 49, module.options[i], i == module.option);
         }
 
@@ -132,7 +133,7 @@ public class SettingsScreen extends Screen {
             module.enabled = !module.enabled;
             Hud.notify(module);
         }
-        for (int i = 0; i < module.options.length; i++) {
+        for (int i = 0; module != Module.CROSSHAIR && i < module.options.length; i++) {
             if (inside(mouseX, mouseY, x + 10 + i * 52, y + 42, 49, 16)) {
                 module.option = i;
                 if (module == Module.HIT_SOUND && client.player != null) Effects.playHitSound(client.player);

@@ -20,6 +20,13 @@ public class MenuScreen extends Screen {
     private static int tab;
     private String search = "";
     private int scroll;
+    /** Поля новой метки: название, X, Y, Z. */
+    private final String[] fields = {"", "", "", ""};
+    private static final String[] LABELS = {"Название", "X", "Y", "Z"};
+    private static final int[] FIELD_X = {0, 124, 180, 236};
+    private static final int[] FIELD_W = {120, 52, 52, 52};
+    private int focus = 1;
+    private boolean badCoords;
     private final long opened = System.currentTimeMillis();
     private long tabChanged = System.currentTimeMillis();
     private long lastFrame = System.nanoTime();
@@ -52,7 +59,7 @@ public class MenuScreen extends Screen {
     }
 
     private int maxScroll() {
-        int total = tab == MARKS ? 28 + Waypoint.here().size() * 25 : (visible().size() + 1) / 2 * (CARD_H + 6);
+        int total = tab == MARKS ? 52 + Waypoint.here().size() * 25 : (visible().size() + 1) / 2 * (CARD_H + 6);
         return Math.max(0, total - (H - 42));
     }
 
@@ -65,7 +72,7 @@ public class MenuScreen extends Screen {
     }
 
     private int rowY(int i) {
-        return top() + 64 + i * 25 - Math.round(scrollShown);
+        return top() + 88 + i * 25 - Math.round(scrollShown);
     }
 
     private int tabX(int index) {
@@ -104,10 +111,11 @@ public class MenuScreen extends Screen {
             if (active) Ui.round(ctx, tx, y + 8, tw + 14, 18, 8, Config.alpha(Config.accent(), 0.85f));
             Ui.draw(ctx, TABS[i], tx + 7, y + 13, active ? 0xFFFFFFFF : 0xFF8C8AA0);
         }
-        Ui.round(ctx, x + W - 98, y + 8, 90, 18, 8, 0xFF1D1B29);
-        String hint = tab == MARKS ? "Название..." : "Поиск...";
-        Ui.draw(ctx, search.isEmpty() ? hint : Ui.trim(search, 72) + "_", x + W - 91, y + 13,
-                search.isEmpty() ? 0xFF66647A : 0xFFFFFFFF);
+        if (tab != MARKS) {
+            Ui.round(ctx, x + W - 98, y + 8, 90, 18, 8, 0xFF1D1B29);
+            Ui.draw(ctx, search.isEmpty() ? "Поиск..." : Ui.trim(search, 72) + "_", x + W - 91, y + 13,
+                    search.isEmpty() ? 0xFF66647A : 0xFFFFFFFF);
+        }
 
         ctx.enableScissor(x, y + 32, x + W, y + H - 6);
         if (tab == MARKS) {
@@ -157,9 +165,22 @@ public class MenuScreen extends Screen {
     private void marks(DrawContext ctx, int mouseX, int mouseY) {
         int x = left() + 8;
         int y = top() + 36 - Math.round(scrollShown);
-        boolean hover = inside(mouseX, mouseY, x, y, W - 16, 22);
-        Ui.round(ctx, x, y, W - 16, 22, 8, hover ? Config.accent() : 0xFF302C47);
-        Ui.center(ctx, "+ Поставить метку здесь (в игре клавиша B)", width / 2, y + 7, 0xFFFFFFFF);
+        for (int i = 0; i < 4; i++) {
+            int fx = x + FIELD_X[i];
+            boolean bad = badCoords && (i == 1 || i == 3);
+            if (focus == i || bad) {
+                Ui.round(ctx, fx - 1, y - 1, FIELD_W[i] + 2, 20, 8, bad ? 0xFFF87171 : Config.accent());
+            }
+            Ui.round(ctx, fx, y, FIELD_W[i], 18, 7, 0xFF1D1B29);
+            String text = fields[i].isEmpty() && focus != i ? LABELS[i] : fields[i] + (focus == i ? "_" : "");
+            Ui.draw(ctx, Ui.trim(text, FIELD_W[i] - 10), fx + 6, y + 5,
+                    fields[i].isEmpty() && focus != i ? 0xFF66647A : 0xFFFFFFFF);
+        }
+        Ui.round(ctx, x + 292, y, 64, 18, 7, Config.accent());
+        Ui.center(ctx, "Добавить", x + 324, y + 5, 0xFFFFFFFF);
+        boolean hover = inside(mouseX, mouseY, x, y + 24, W - 16, 20);
+        Ui.round(ctx, x, y + 24, W - 16, 20, 8, hover ? Config.accent() : 0xFF302C47);
+        Ui.center(ctx, "+ Метка там, где я стою (в игре клавиша B)", width / 2, y + 30, 0xFFFFFFFF);
         List<Waypoint> list = Waypoint.here();
         for (int i = 0; i < list.size(); i++) {
             Waypoint point = list.get(i);
@@ -200,7 +221,7 @@ public class MenuScreen extends Screen {
                 int cy = cardY(i);
                 if (!inside(mouseX, mouseY, cx, cy, CARD_W, CARD_H)) continue;
                 if (button == 1 || inside(mouseX, mouseY, cx + 6, cy + 19, 74, 14)) {
-                    client.setScreen(new SettingsScreen(m, this));
+                    client.setScreen(m == Module.CROSSHAIR ? new CrosshairScreen(this) : new SettingsScreen(m, this));
                 } else {
                     m.enabled = !m.enabled;
                     Hud.notify(m);
@@ -220,11 +241,38 @@ public class MenuScreen extends Screen {
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
+    /** X и Z обязательны, без Y берётся высота игрока. */
+    private void addByCoords() {
+        try {
+            int px = Integer.parseInt(fields[1]);
+            int pz = Integer.parseInt(fields[3]);
+            int py = !fields[2].isEmpty() ? Integer.parseInt(fields[2])
+                    : client.player == null ? 64 : client.player.getBlockY();
+            Waypoint.create(fields[0], px, py, pz);
+            for (int i = 0; i < 4; i++) fields[i] = "";
+            focus = 1;
+            badCoords = false;
+        } catch (NumberFormatException e) {
+            badCoords = true;
+        }
+    }
+
     private void clickMarks(double mouseX, double mouseY) {
         int x = left() + 8;
-        if (inside(mouseX, mouseY, x, top() + 36 - Math.round(scrollShown), W - 16, 22)) {
-            Waypoint.create(search);
-            search = "";
+        int y = top() + 36 - Math.round(scrollShown);
+        for (int i = 0; i < 4; i++) {
+            if (inside(mouseX, mouseY, x + FIELD_X[i], y, FIELD_W[i], 18)) {
+                focus = i;
+                return;
+            }
+        }
+        if (inside(mouseX, mouseY, x + 292, y, 64, 18)) {
+            addByCoords();
+            return;
+        }
+        if (inside(mouseX, mouseY, x, y + 24, W - 16, 20)) {
+            Waypoint.create(fields[0]);
+            fields[0] = "";
             return;
         }
         List<Waypoint> list = Waypoint.here();
@@ -252,6 +300,14 @@ public class MenuScreen extends Screen {
 
     @Override
     public boolean charTyped(char chr, int modifiers) {
+        if (tab == MARKS) {
+            boolean allowed = focus == 0 ? chr >= ' ' : (chr >= '0' && chr <= '9') || (chr == '-' && fields[focus].isEmpty());
+            if (allowed && fields[focus].length() < (focus == 0 ? 24 : 9)) {
+                fields[focus] += chr;
+                badCoords = false;
+            }
+            return true;
+        }
         if (chr >= ' ' && search.length() < 24) {
             search += chr;
             scroll = 0;
@@ -268,6 +324,20 @@ public class MenuScreen extends Screen {
         if (RwVisual.menuKey.matchesKey(keyCode, scanCode)) {
             close();
             return true;
+        }
+        if (tab == MARKS) {
+            if (keyCode == 259 && !fields[focus].isEmpty()) {
+                fields[focus] = fields[focus].substring(0, fields[focus].length() - 1);
+                return true;
+            }
+            if (keyCode == 258) {
+                focus = (focus + 1) % 4;
+                return true;
+            }
+            if (keyCode == 257 || keyCode == 335) {
+                addByCoords();
+                return true;
+            }
         }
         if (keyCode == 259 && !search.isEmpty()) {
             search = search.substring(0, search.length() - 1);

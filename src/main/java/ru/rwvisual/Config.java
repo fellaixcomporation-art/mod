@@ -47,6 +47,7 @@ public final class Config {
                     Waypoint.ALL.add(new Gson().fromJson(element, Waypoint.class));
                 }
             }
+            if (json.has("crosshair")) Crosshairs.decode(json.get("crosshair").getAsString());
             if (json.has("backup")) backup = json.getAsJsonObject("backup");
             for (Module m : Module.values()) {
                 if (json.has(m.name() + ".color")) m.color = json.get(m.name() + ".color").getAsInt();
@@ -83,6 +84,7 @@ public final class Config {
             if (m.options.length > 0) json.addProperty(m.name() + ".opt", m.option);
         }
         if (backup != null) json.add("backup", backup);
+        json.addProperty("crosshair", Crosshairs.encode());
         json.add("waypoints", new Gson().toJsonTree(Waypoint.ALL));
         try {
             Files.writeString(FILE, new Gson().toJson(json), StandardCharsets.UTF_8);
