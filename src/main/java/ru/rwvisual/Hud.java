@@ -213,7 +213,7 @@ public final class Hud {
     }
 
     private static List<String> markLines(MinecraftClient client, ClientPlayerEntity player) {
-        StringBuilder mark = new StringBuilder(Module.WATERMARK.enabled ? "RW Visual" : "");
+        StringBuilder mark = new StringBuilder(Module.WATERMARK.enabled ? "MinusVisual" : "");
         if (Module.FPS.enabled) add(mark, client.getCurrentFps() + " FPS");
         if (Module.PING.enabled) {
             PlayerListEntry entry = client.getNetworkHandler() == null ? null

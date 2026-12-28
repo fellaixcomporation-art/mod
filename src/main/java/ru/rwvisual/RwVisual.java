@@ -45,18 +45,18 @@ public class RwVisual implements ClientModInitializer {
     public void onInitializeClient() {
         Config.load();
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "Меню RW Visual", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "RW Visual"));
+                "Меню MinusVisual", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "MinusVisual"));
         zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "Зум", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "RW Visual"));
+                "Зум", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "MinusVisual"));
 
         markKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "Поставить метку", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_B, "RW Visual"));
+                "Поставить метку", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_B, "MinusVisual"));
 
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) ->
                 ScreenEvents.afterRender(screen).register((s, ctx, x, y, delta) -> Scroller.frame(s)));
 
         nearKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "Команда /near", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_N, "RW Visual"));
+                "Команда /near", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_N, "MinusVisual"));
 
         ClientSendMessageEvents.COMMAND.register(Near::onCommand);
         ClientReceiveMessageEvents.ALLOW_GAME.register(

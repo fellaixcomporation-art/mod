@@ -30,8 +30,13 @@ public class SettingsScreen extends Screen {
         return (width - W) / 2;
     }
 
+    /** Сдвиг вниз, когда вариантам нужен второй ряд. */
+    private int extra() {
+        return module != Module.CROSSHAIR && module.options.length > 5 ? 19 : 0;
+    }
+
     private int top() {
-        return (height - H) / 2;
+        return (height - H - extra()) / 2;
     }
 
     private float min(int i) {
@@ -70,8 +75,8 @@ public class SettingsScreen extends Screen {
         super.render(ctx, mouseX, mouseY, delta);
         int x = left();
         int y = top();
-        Ui.round(ctx, x - 1, y - 1, W + 2, H + 2, 13, Config.alpha(Config.of(module), 0.45f));
-        Ui.round(ctx, x, y, W, H, 12, 0xF8100F18);
+        Ui.round(ctx, x - 1, y - 1, W + 2, H + extra() + 2, 13, Config.alpha(Config.of(module), 0.45f));
+        Ui.round(ctx, x, y, W, H + extra(), 12, 0xF8100F18);
         Ui.draw(ctx, module.title, x + 12, y + 11, 0xFFFFFFFF);
         button(ctx, x + W - 62, y + 7, 52, module.enabled ? "Вкл" : "Выкл", module.enabled);
 
@@ -79,9 +84,10 @@ public class SettingsScreen extends Screen {
         if (module.options.length == 0) Ui.draw(ctx, "только один", x + 66, y + 31, 0xFF66647A);
         if (module == Module.CROSSHAIR) Ui.draw(ctx, "выбирается в галерее прицелов", x + 66, y + 31, 0xFF66647A);
         for (int i = 0; module != Module.CROSSHAIR && i < module.options.length; i++) {
-            button(ctx, x + 10 + i * 52, y + 42, 49, module.options[i], i == module.option);
+            button(ctx, x + 10 + i % 5 * 52, y + 42 + i / 5 * 19, 49, module.options[i], i == module.option);
         }
 
+        y += extra();
         Ui.draw(ctx, "Цвет  (T - тема, R - радуга)", x + 12, y + 64, 0xFF9C9AAE);
         for (int i = 0; i <= Config.PALETTE.length + 1; i++) {
             int cx = x + 12 + i * 25;
@@ -134,10 +140,11 @@ public class SettingsScreen extends Screen {
             Hud.notify(module);
         }
         for (int i = 0; module != Module.CROSSHAIR && i < module.options.length; i++) {
-            if (inside(mouseX, mouseY, x + 10 + i * 52, y + 42, 49, 16)) {
+            if (inside(mouseX, mouseY, x + 10 + i % 5 * 52, y + 42 + i / 5 * 19, 49, 16)) {
                 module.option = i;
             }
         }
+        y += extra();
         for (int i = 0; i <= Config.PALETTE.length + 1; i++) {
             if (inside(mouseX, mouseY, x + 12 + i * 25, y + 76, 18, 18)) module.color = i - 1;
         }

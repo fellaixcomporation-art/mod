@@ -65,7 +65,7 @@ public final class Config {
                 }
             }
         } catch (Exception e) {
-            System.err.println("[RW Visual] Не удалось прочитать настройки: " + e);
+            System.err.println("[MinusVisual] Не удалось прочитать настройки: " + e);
         }
     }
 
@@ -91,7 +91,7 @@ public final class Config {
         try {
             Files.writeString(FILE, new Gson().toJson(json), StandardCharsets.UTF_8);
         } catch (Exception e) {
-            System.err.println("[RW Visual] Не удалось сохранить настройки: " + e);
+            System.err.println("[MinusVisual] Не удалось сохранить настройки: " + e);
         }
     }
 }

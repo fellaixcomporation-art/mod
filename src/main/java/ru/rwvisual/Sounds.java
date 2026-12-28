@@ -13,13 +13,30 @@ public final class Sounds {
             "entity.player.levelup", "block.note_block.xylophone", "block.note_block.hat",
             "item.totem.use", "item.trident.thunder", "entity.firework_rocket.blast"};
 
+    /** true, пока играет наш собственный звук, чтобы не заглушить его же. */
+    private static boolean own;
+    /** До какого момента глушить ванильный звук удара. */
+    private static long muteUntil;
+
+    public static boolean replaces(String path) {
+        return !own && System.currentTimeMillis() < muteUntil && path.startsWith("entity.player.attack.");
+    }
+
+    /** Вызывается при нашем ударе, если для него выбран свой звук. */
+    public static void hit(PlayerEntity player, Module module) {
+        muteUntil = System.currentTimeMillis() + 1000;
+        play(player, module);
+    }
+
     /** amount - громкость, speed - высота тона. */
     public static void play(PlayerEntity player, Module module) {
         if (!module.file.isEmpty()) {
             CustomSounds.play(module.file, module.amount, module.speed);
             return;
         }
+        own = true;
         player.playSound(SoundEvent.of(Identifier.ofVanilla(IDS[module.option])),
-                0.6f * module.amount, module.speed);
+                Math.min(1f, 0.8f * module.amount), module.speed);
+        own = false;
     }
 }

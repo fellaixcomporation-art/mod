@@ -378,18 +378,120 @@ public final class WorldFx {
         VoxelShape shape = client.world.getBlockState(pos).getOutlineShape(client.world, pos);
         if (shape.isEmpty()) return;
         Box box = shape.getBoundingBox().offset(pos.getX(), pos.getY(), pos.getZ()).expand(0.003);
+        Module m = Module.BLOCK_OVERLAY;
+        fade = m.alpha;
+        double time = System.currentTimeMillis() / 1000.0 * m.speed;
         Vec3d a = new Vec3d(box.minX, box.minY, box.minZ);
         Vec3d b = new Vec3d(box.maxX, box.minY, box.minZ);
         Vec3d c = new Vec3d(box.maxX, box.minY, box.maxZ);
         Vec3d d = new Vec3d(box.minX, box.minY, box.maxZ);
-        Vec3d up = new Vec3d(0, box.maxY - box.minY, 0);
-        fade = Module.BLOCK_OVERLAY.alpha;
-        int color = Config.alpha(Config.of(Module.BLOCK_OVERLAY), 0.3f);
-        quad(a, b, c, d, color, color, color, color);
-        quad(a.add(up), b.add(up), c.add(up), d.add(up), color, color, color, color);
-        quad(a, b, b.add(up), a.add(up), color, color, color, color);
-        quad(b, c, c.add(up), b.add(up), color, color, color, color);
-        quad(c, d, d.add(up), c.add(up), color, color, color, color);
-        quad(d, a, a.add(up), d.add(up), color, color, color, color);
+        double height = box.maxY - box.minY;
+        Vec3d up = new Vec3d(0, height, 0);
+        Vec3d[][] sides = {{a, b}, {b, c}, {c, d}, {d, a}};
+
+        if (m.option != 7) {
+            for (Vec3d[] side : sides) face(m, side[0], side[1], side[1].add(up), side[0].add(up), time);
+            face(m, a, b, c, d, time);
+            face(m, a.add(up), b.add(up), c.add(up), d.add(up), time);
+        }
+        if (m.option == 5) {
+            // светящаяся полоса ездит вверх и вниз
+            double level = (Math.sin(time * 2) + 1) / 2 * height;
+            int bright = Config.alpha(Config.of(m), 0.9f);
+            int clear = Config.alpha(Config.of(m), 0f);
+            for (Vec3d[] side : sides) {
+                Vec3d p = side[0].add(0, level, 0);
+                Vec3d q = side[1].add(0, level, 0);
+                double tail = Math.max(0, level - 0.25);
+                quad(p, q, side[1].add(0, tail, 0), side[0].add(0, tail, 0), bright, bright, clear, clear);
+            }
+        }
+
+        int line = Config.alpha(Config.of(m), 0.95f);
+        double thick = 0.008 * m.size;
+        for (Vec3d[] side : sides) {
+            edge(side[0], side[1], thick, line);
+            edge(side[0].add(up), side[1].add(up), thick, line);
+            edge(side[0], side[0].add(up), thick, line);
+        }
+    }
+
+    /** Ребро из двух тонких полосок крест-накрест, чтобы было видно с любой стороны. */
+    private static void edge(Vec3d p, Vec3d q, double t, int color) {
+        boolean vertical = Math.abs(p.y - q.y) > 0.0001;
+        Vec3d first = vertical ? new Vec3d(t, 0, 0) : new Vec3d(0, t, 0);
+        Vec3d second = vertical || Math.abs(p.x - q.x) > 0.0001 ? new Vec3d(0, 0, t) : new Vec3d(t, 0, 0);
+        for (Vec3d w : new Vec3d[]{first, second}) {
+            quad(p.add(w), q.add(w), q.subtract(w), p.subtract(w), color, color, color, color);
+        }
+    }
+
+    /** Точка внутри грани: u и v от 0 до 1. */
+    private static Vec3d on(Vec3d a, Vec3d b, Vec3d c, Vec3d d, double u, double v) {
+        return a.lerp(b, u).lerp(d.lerp(c, u), v);
+    }
+
+    private static void face(Module m, Vec3d a, Vec3d b, Vec3d c, Vec3d d, double time) {
+        int base = Config.of(m);
+        float pulse = 0.5f + 0.5f * (float) Math.sin(time * 4);
+        int soft = Config.alpha(base, 0.3f);
+        switch (m.option) {
+            case 1 -> {
+                int low = Config.alpha(base, 0.65f);
+                int high = Config.alpha(base, 0.05f);
+                quad(a, b, c, d, low, low, high, high);
+            }
+            case 2 -> {
+                int color = Config.alpha(base, 0.08f + 0.45f * pulse);
+                quad(a, b, c, d, color, color, color, color);
+            }
+            case 3 -> quad(a, b, c, d, shine(base, time), shine(base, time + 1.5),
+                    shine(base, time + 3), shine(base, time + 4.5));
+            case 4 -> {
+                for (int i = 0; i < 8; i++) {
+                    float wave = 0.5f + 0.5f * (float) Math.sin(i * Math.PI / 2 - time * 6);
+                    int color = Config.alpha(base, 0.05f + 0.5f * wave);
+                    quad(on(a, b, c, d, 0, i / 8.0), on(a, b, c, d, 1, i / 8.0),
+                            on(a, b, c, d, 1, (i + 1) / 8.0), on(a, b, c, d, 0, (i + 1) / 8.0),
+                            color, color, color, color);
+                }
+            }
+            case 5 -> {
+                int faint = Config.alpha(base, 0.12f);
+                quad(a, b, c, d, faint, faint, faint, faint);
+            }
+            case 6 -> {
+                int shift = (int) (time * 3);
+                for (int i = 0; i < 4; i++) {
+                    for (int j = 0; j < 4; j++) {
+                        int color = Config.alpha(base, (i + j + shift) % 2 == 0 ? 0.45f : 0.08f);
+                        quad(on(a, b, c, d, i / 4.0, j / 4.0), on(a, b, c, d, (i + 1) / 4.0, j / 4.0),
+                                on(a, b, c, d, (i + 1) / 4.0, (j + 1) / 4.0), on(a, b, c, d, i / 4.0, (j + 1) / 4.0),
+                                color, color, color, color);
+                    }
+                }
+            }
+            case 8 -> {
+                for (int i = 0; i < 8; i++) {
+                    double flame = 0.55 + 0.4 * Math.sin(time * 7 + i * 1.9) * Math.sin(time * 3 + i);
+                    int low = Config.alpha(base, 0.75f);
+                    int high = Config.alpha(base, 0f);
+                    quad(on(a, b, c, d, i / 8.0, 0), on(a, b, c, d, (i + 1) / 8.0, 0),
+                            on(a, b, c, d, (i + 1) / 8.0, flame), on(a, b, c, d, i / 8.0, flame), low, low, high, high);
+                }
+            }
+            case 9 -> quad(a, b, c, d, hue(time), hue(time + 1), hue(time + 2), hue(time + 3));
+            default -> quad(a, b, c, d, soft, soft, soft, soft);
+        }
+    }
+
+    /** Цвет функции, по которому пробегает белый блик. */
+    private static int shine(int base, double time) {
+        float t = 0.5f + 0.5f * (float) Math.sin(time * 2);
+        return Anim.mix(Config.alpha(base, 0.3f), 0x8CFFFFFF, t);
+    }
+
+    private static int hue(double time) {
+        return Config.alpha(java.awt.Color.HSBtoRGB((float) (time / 4 % 1), 0.75f, 1f), 0.4f);
     }
 }

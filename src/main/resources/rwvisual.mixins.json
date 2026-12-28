@@ -9,6 +9,7 @@
     "OverlayMixin",
     "TimeMixin",
     "FogMixin",
+    "SoundMixin",
     "HandledScreenAccessor"
   ],
   "injectors": { "defaultRequire": 1 }

@@ -102,7 +102,7 @@ public final class CustomSounds {
             });
             clip.start();
         } catch (Exception e) {
-            System.err.println("[RW Visual] Звук " + name + " не проигрался: " + e);
+            System.err.println("[MinusVisual] Звук " + name + " не проигрался: " + e);
         }
     }
 }

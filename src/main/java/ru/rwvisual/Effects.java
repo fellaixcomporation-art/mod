@@ -43,7 +43,7 @@ public final class Effects {
         while (RwVisual.markKey.wasPressed()) {
             if (client.player != null) {
                 Waypoint.create("");
-                client.player.sendMessage(Text.literal("[RW Visual] Метка поставлена"), true);
+                client.player.sendMessage(Text.literal("[MinusVisual] Метка поставлена"), true);
             }
         }
         while (RwVisual.nearKey.wasPressed()) {
@@ -77,7 +77,7 @@ public final class Effects {
 
         boolean dead = player.isDead();
         if (Module.DEATH_COORDS.enabled && dead && !wasDead) {
-            player.sendMessage(Text.literal("[RW Visual] Вы умерли: "
+            player.sendMessage(Text.literal("[MinusVisual] Вы умерли: "
                     + player.getBlockX() + " " + player.getBlockY() + " " + player.getBlockZ()), false);
         }
         wasDead = dead;
@@ -136,9 +136,9 @@ public final class Effects {
                 && !self.isTouchingWater() && !self.hasVehicle() && !self.isSprinting()
                 && !self.hasStatusEffect(StatusEffects.BLINDNESS) && self.getAttackCooldownProgress(0.5f) > 0.9f;
         if (crit && Module.CRIT_SOUND.enabled) {
-            Sounds.play(player, Module.CRIT_SOUND);
+            Sounds.hit(player, Module.CRIT_SOUND);
         } else if (Module.HIT_SOUND.enabled) {
-            Sounds.play(player, Module.HIT_SOUND);
+            Sounds.hit(player, Module.HIT_SOUND);
         }
     }
 }
