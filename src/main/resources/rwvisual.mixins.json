@@ -11,6 +11,7 @@
     "FogMixin",
     "SoundMixin",
     "DropMixin",
+    "DropSlotMixin",
     "HandledScreenAccessor"
   ],
   "injectors": { "defaultRequire": 1 }

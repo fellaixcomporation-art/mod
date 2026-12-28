@@ -31,9 +31,11 @@ public class SettingsScreen extends Screen {
         return (width - W) / 2;
     }
 
-    /** Сдвиг вниз, когда вариантам нужен второй ряд. */
+    /** Сдвиг вниз под дополнительные ряды вариантов и выбор слотов. */
     private int extra() {
-        return module != Module.CROSSHAIR && module.options.length > 5 ? 19 : 0;
+        if (module == Module.CROSSHAIR) return 0;
+        int rows = Math.max(1, (module.options.length + 4) / 5);
+        return (rows - 1) * 19 + (module == Module.DROP_LOCK ? 24 : 0);
     }
 
     private int top() {
@@ -86,6 +88,13 @@ public class SettingsScreen extends Screen {
         if (module == Module.CROSSHAIR) Ui.draw(ctx, "выбирается в галерее прицелов", x + 66, y + 31, 0xFF66647A);
         for (int i = 0; module != Module.CROSSHAIR && i < module.options.length; i++) {
             button(ctx, x + 10 + i % 5 * 52, y + 42 + i / 5 * 19, 49, module.options[i], i == module.option);
+        }
+
+        if (module == Module.DROP_LOCK) {
+            Ui.draw(ctx, "Слоты", x + 12, y + 65, 0xFF9C9AAE);
+            for (int i = 0; i < 9; i++) {
+                button(ctx, x + 50 + i * 24, y + 61, 22, String.valueOf(i + 1), (module.slots & 1 << i) != 0);
+            }
         }
 
         y += extra();
@@ -153,6 +162,12 @@ public class SettingsScreen extends Screen {
         for (int i = 0; module != Module.CROSSHAIR && i < module.options.length; i++) {
             if (inside(mouseX, mouseY, x + 10 + i % 5 * 52, y + 42 + i / 5 * 19, 49, 16)) {
                 module.option = i;
+            }
+        }
+        for (int i = 0; module == Module.DROP_LOCK && i < 9; i++) {
+            if (inside(mouseX, mouseY, x + 50 + i * 24, y + 61, 22, 16)) {
+                module.slots ^= 1 << i;
+                if (module.slots != 0) module.enabled = true;
             }
         }
         y += extra();

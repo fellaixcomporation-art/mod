@@ -14,8 +14,9 @@ public class MenuScreen extends Screen {
     private static final int H = 208;
     private static final int CARD_W = 174;
     private static final int CARD_H = 36;
-    private static final String[] TABS = {"Интерфейс", "Визуалы", "Утилиты", "Метки"};
+    private static final String[] TABS = {"Интерфейс", "Визуалы", "Утилиты", "Метки", "Бинды"};
     private static final int MARKS = 3;
+    private static final int BINDS = 4;
 
     private static int tab;
     private String search = "";
@@ -77,7 +78,7 @@ public class MenuScreen extends Screen {
 
     private int tabX(int index) {
         int x = left() + 8;
-        for (int i = 0; i < index; i++) x += Ui.width(TABS[i]) + 20;
+        for (int i = 0; i < index; i++) x += Ui.width(TABS[i]) + 16;
         return x;
     }
 
@@ -100,7 +101,7 @@ public class MenuScreen extends Screen {
         ctx.getMatrices().translate(0f, slide * 30f, 0f);
         int x = left();
         int y = top();
-        Ui.center(ctx, "✦ MinusVisual 2.0", width / 2, y - 14, 0xFFFFFFFF);
+        Ui.center(ctx, "✦ MinusVisual 2.1", width / 2, y - 14, 0xFFFFFFFF);
         Ui.round(ctx, x - 1, y - 1, W + 2, H + 2, 13, Config.alpha(Config.accent(), 0.35f));
         Ui.round(ctx, x, y, W, H, 12, 0xF5100F18);
 
@@ -112,8 +113,8 @@ public class MenuScreen extends Screen {
             Ui.draw(ctx, TABS[i], tx + 7, y + 13, active ? 0xFFFFFFFF : 0xFF8C8AA0);
         }
         if (tab != MARKS) {
-            Ui.round(ctx, x + W - 98, y + 8, 90, 18, 8, 0xFF1D1B29);
-            Ui.draw(ctx, search.isEmpty() ? "Поиск..." : Ui.trim(search, 72) + "_", x + W - 91, y + 13,
+            Ui.round(ctx, x + W - 80, y + 8, 72, 18, 8, 0xFF1D1B29);
+            Ui.draw(ctx, search.isEmpty() ? "Поиск..." : Ui.trim(search, 54) + "_", x + W - 74, y + 13,
                     search.isEmpty() ? 0xFF66647A : 0xFFFFFFFF);
         }
 
@@ -156,7 +157,7 @@ public class MenuScreen extends Screen {
 
             boolean onButton = inside(mouseX, mouseY, cx + 6, cy + 19, 74, 14);
             Ui.round(ctx, cx + 6, cy + 19, 74, 14, 6, onButton ? Config.accent() : 0xFF302C47);
-            Ui.center(ctx, m == Module.BINDS ? "⌨ Открыть" : "⚙ Настроить", cx + 43, cy + 22, 0xFFFFFFFF);
+            Ui.center(ctx, "⚙ Настроить", cx + 43, cy + 22, 0xFFFFFFFF);
             if (m.key >= 0) Ui.draw(ctx, "[" + SettingsScreen.keyName(m.key) + "]", cx + 86, cy + 22, 0xFF77758A);
 
             int sx = cx + CARD_W - 31;
@@ -205,6 +206,11 @@ public class MenuScreen extends Screen {
         int y = top();
         for (int i = 0; i < TABS.length; i++) {
             if (inside(mouseX, mouseY, tabX(i), y + 8, Ui.width(TABS[i]) + 14, 18)) {
+                // клавиатуре нужно всё окно, поэтому у вкладки свой экран
+                if (i == BINDS) {
+                    client.setScreen(new BindScreen(this));
+                    return true;
+                }
                 tab = i;
                 tabChanged = System.currentTimeMillis();
                 search = "";
@@ -224,9 +230,7 @@ public class MenuScreen extends Screen {
                 int cx = cardX(i);
                 int cy = cardY(i);
                 if (!inside(mouseX, mouseY, cx, cy, CARD_W, CARD_H)) continue;
-                if (m == Module.BINDS) {
-                    client.setScreen(new BindScreen(this));
-                } else if (button == 1 || inside(mouseX, mouseY, cx + 6, cy + 19, 74, 14)) {
+                if (button == 1 || inside(mouseX, mouseY, cx + 6, cy + 19, 74, 14)) {
                     client.setScreen(m == Module.CROSSHAIR ? new CrosshairScreen(this)
                             : m == Module.HIT_SOUND || m == Module.CRIT_SOUND ? new SoundScreen(m, this)
                             : new SettingsScreen(m, this));

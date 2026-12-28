@@ -21,6 +21,8 @@ public final class Effects {
     private static boolean sprintForced;
     private static int alertCooldown;
     private static int age;
+    private static long lastCommand;
+    private static final java.util.Set<Integer> HELD = new java.util.HashSet<>();
 
     private static LivingEntity lastTarget;
     private static int lastTargetTicks;
@@ -46,6 +48,7 @@ public final class Effects {
             }
             m.keyDown = down;
         }
+        runCommands(client);
         while (RwVisual.markKey.wasPressed()) {
             if (client.player != null) {
                 Waypoint.create("");
@@ -143,6 +146,25 @@ public final class Effects {
         if (oldGamma == null) return;
         ((SimpleOptionAccessor<Double>) (Object) client.options.getGamma()).rwvisual$setValue(oldGamma);
         oldGamma = null;
+    }
+
+    /** Одно нажатие - одна команда, не чаще двух раз в секунду. */
+    private static void runCommands(MinecraftClient client) {
+        for (var entry : Config.COMMANDS.entrySet()) {
+            int key = entry.getKey();
+            boolean down = false;
+            if (client.currentScreen == null && client.player != null) {
+                long window = client.getWindow().getHandle();
+                down = key >= 1000 ? GLFW.glfwGetMouseButton(window, key - 1000) == GLFW.GLFW_PRESS
+                        : InputUtil.isKeyPressed(window, key);
+            }
+            if (!down) {
+                HELD.remove(key);
+            } else if (HELD.add(key) && System.currentTimeMillis() - lastCommand > 500) {
+                lastCommand = System.currentTimeMillis();
+                client.player.networkHandler.sendChatCommand(entry.getValue().substring(1));
+            }
+        }
     }
 
     public static void onAttack(PlayerEntity player, Entity target) {

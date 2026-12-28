@@ -29,7 +29,6 @@ public enum Module {
     NEAR("Панель /near", Category.HUD, false, "50", "60", "100", "200", "Обычная"),
     NEAR_AUTO("Авто-обновление /near", Category.HUD, true, "15 с", "10 с", "30 с", "60 с"),
     STOPWATCH("Секундомер", Category.HUD, false),
-    BINDS("Бинд", Category.VISUAL, false),
     CLONE("Клон игрока", Category.VISUAL, false),
     WAYPOINTS("Метки на экране", Category.VISUAL, true),
     WATER_VIEW("Видимость в воде", Category.VISUAL, false),
@@ -54,7 +53,7 @@ public enum Module {
     NO_HURT_CAM("Без тряски камеры", Category.VISUAL, true),
 
     PREDICT("Траектория перла", Category.UTIL, false),
-    DROP_LOCK("Защита от выброса", Category.UTIL, false),
+    DROP_LOCK("Защита от выброса", Category.UTIL, false, "С вещами", "Только слоты"),
     FOOD_ALERT("Напоминание о еде", Category.UTIL, false),
     FULL_INV("Инвентарь заполнен", Category.UTIL, false),
     COPY_COORDS("Копировать XYZ (H)", Category.UTIL, true),
@@ -92,6 +91,8 @@ public enum Module {
     public int color = -1;
     /** Свой цвет из палитры, действует когда color == -2. */
     public int rgb = 0x8B5CF6;
+    /** Защищённые слоты хотбара: бит 0 - первый слот. */
+    public int slots;
     public float size = 1f;
     public float speed = 1f;
     public float alpha = 1f;
@@ -113,6 +114,7 @@ public enum Module {
     }
 
     public void reset() {
+        slots = 0;
         color = -1;
         size = speed = alpha = amount = 1f;
         x = y = -1f;

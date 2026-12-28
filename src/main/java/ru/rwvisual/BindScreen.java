@@ -76,10 +76,16 @@ public class BindScreen extends Screen {
         }
     }
 
-    private static final int PER_PAGE = 20;
+    private static final int PER_PAGE = 16;
+    private static final String[] TABS = {"Интерфейс", "Визуалы", "Утилиты", "Свои команды"};
+    private static final int COMMANDS = 3;
     private final Screen parent;
     private int selected = -1;
+    private int tab = 1;
     private int page;
+    /** Текст команды в поле ввода и активно ли поле. */
+    private String command = "";
+    private boolean typing;
 
     public BindScreen(Screen parent) {
         super(Text.literal("Бинды"));
@@ -95,19 +101,40 @@ public class BindScreen extends Screen {
     }
 
     private float top() {
-        return Math.max(20f, (height - (6.25f * unit() + 118)) / 2f);
+        return Math.max(20f, (height - (6.25f * unit() + 126)) / 2f);
     }
 
     private int listY() {
-        return (int) (top() + 6.25f * unit() + 22);
+        return (int) (top() + 6.25f * unit() + 38);
     }
 
-    private static List<Module> modules() {
+    private List<Module> modules() {
         List<Module> list = new ArrayList<>();
         for (Module m : Module.values()) {
-            if (m != Module.BINDS) list.add(m);
+            if (m.category.ordinal() == tab) list.add(m);
         }
         return list;
+    }
+
+    private int pages() {
+        int size = tab == COMMANDS ? Config.COMMANDS.size() : modules().size();
+        int per = tab == COMMANDS ? 3 : PER_PAGE;
+        return Math.max(1, (size + per - 1) / per);
+    }
+
+    private void select(int code) {
+        selected = code;
+        command = Config.COMMANDS.getOrDefault(code, "");
+    }
+
+    private void saveCommand() {
+        if (selected < 0) return;
+        String text = command.trim();
+        if (text.isEmpty() || text.equals("/")) Config.COMMANDS.remove(selected);
+        else Config.COMMANDS.put(selected, text.startsWith("/") ? text : "/" + text);
+        command = Config.COMMANDS.getOrDefault(selected, "");
+        typing = false;
+        Config.save();
     }
 
     private static boolean bindable(int code) {
@@ -118,7 +145,7 @@ public class BindScreen extends Screen {
         for (Module m : Module.values()) {
             if (m.key == code) return true;
         }
-        return false;
+        return Config.COMMANDS.containsKey(code);
     }
 
     @Override
@@ -132,8 +159,8 @@ public class BindScreen extends Screen {
         float u = unit();
         float x = left();
         float y = top();
-        Ui.round(ctx, x - 8, y - 18, COLS * u + 16, 6.25f * u + 134, 12, 0xF8100F18);
-        Ui.draw(ctx, "Бинды: нажмите клавишу, затем функцию", (int) x, (int) y - 12, 0xFFFFFFFF);
+        Ui.round(ctx, x - 8, y - 18, COLS * u + 16, 6.25f * u + 142, 12, 0xF8100F18);
+        Ui.draw(ctx, "Бинды: нажмите клавишу, затем выберите функцию или команду", (int) x, (int) y - 12, 0xFFFFFFFF);
         // корпус мышки
         Ui.round(ctx, x + 23.9f * u, y + 1.05f * u, 3.6f * u, 5.4f * u, 1.7f * u, 0xFF1D1B29);
 
@@ -155,13 +182,41 @@ public class BindScreen extends Screen {
             ctx.getMatrices().pop();
         }
 
-        List<Module> list = modules();
-        int pages = (list.size() + PER_PAGE - 1) / PER_PAGE;
-        int ly = listY();
-        String title = selected < 0 ? "Клавиша не выбрана" : "Выбрано: " + SettingsScreen.keyName(selected);
-        Ui.draw(ctx, title + "   •   страница " + (page + 1) + " из " + pages + " (колёсико)",
-                (int) x, ly - 13, 0xFF9C9AAE);
+        button(ctx, (int) (x + COLS * u - 62), (int) y - 16, 62, "← Меню", false);
         int cell = (int) (COLS * u / 4);
+        int ly = listY();
+        for (int i = 0; i < TABS.length; i++) {
+            button(ctx, (int) x + i * cell, ly - 30, cell - 3, TABS[i], i == tab);
+        }
+        String title = selected < 0 ? "Клавиша не выбрана" : "Выбрано: " + SettingsScreen.keyName(selected);
+        Ui.draw(ctx, title + "   •   страница " + (page + 1) + " из " + pages() + " (колёсико)",
+                (int) x, ly - 11, 0xFF9C9AAE);
+
+        if (tab == COMMANDS) {
+            int fw = cell * 3 - 3;
+            if (typing) Ui.round(ctx, x - 1, ly - 1, fw + 2, 18, 7, Config.accent());
+            Ui.round(ctx, (int) x, ly, fw, 16, 6, 0xFF1D1B29);
+            String text = command.isEmpty() && !typing
+                    ? (selected < 0 ? "Сначала выберите клавишу" : "Нажмите сюда и напишите, например /spawn")
+                    : command + (typing ? "_" : "");
+            // длинную команду показываем с конца
+            while (text.length() > 1 && Ui.width(text) > fw - 10) text = text.substring(1);
+            Ui.draw(ctx, text, (int) x + 5, ly + 4, command.isEmpty() && !typing ? 0xFF66647A : 0xFFFFFFFF);
+            button(ctx, (int) x + cell * 3, ly, cell - 3, "Сохранить", selected >= 0);
+
+            List<Integer> keys = new ArrayList<>(Config.COMMANDS.keySet());
+            for (int i = 0; i < 3 && page * 3 + i < keys.size(); i++) {
+                int code = keys.get(page * 3 + i);
+                int cy = ly + 20 + i * 17;
+                Ui.round(ctx, (int) x, cy, cell * 4 - 3, 15, 6, code == selected ? 0xFF302C47 : 0xFF1A1826);
+                Ui.draw(ctx, Ui.trim("[" + SettingsScreen.keyName(code) + "]  " + Config.COMMANDS.get(code),
+                        cell * 4 - 30), (int) x + 5, cy + 3, 0xFFFFFFFF);
+                button(ctx, (int) x + cell * 4 - 19, cy, 16, "✕", false);
+            }
+            return;
+        }
+
+        List<Module> list = modules();
         for (int i = 0; i < PER_PAGE && page * PER_PAGE + i < list.size(); i++) {
             Module m = list.get(page * PER_PAGE + i);
             int cx = (int) x + i % 4 * cell;
@@ -173,28 +228,69 @@ public class BindScreen extends Screen {
         }
     }
 
+    private void button(DrawContext ctx, int x, int y, int w, String text, boolean active) {
+        Ui.round(ctx, x, y, w, 15, 6, active ? Config.accent() : 0xFF302C47);
+        Ui.center(ctx, Ui.trim(text, w - 4), x + w / 2, y + 3, 0xFFFFFFFF);
+    }
+
+    private static boolean inside(double mx, double my, int x, int y, int w, int h) {
+        return mx >= x && mx < x + w && my >= y && my < y + h;
+    }
+
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         float u = unit();
         // боковую или среднюю кнопку можно просто нажать
         if (button >= 2) {
-            selected = 1000 + button;
+            select(1000 + button);
+            typing = false;
             return true;
         }
         for (Key key : KEYS) {
             float kx = left() + key.x() * u;
             float ky = top() + key.y() * u;
             if (mouseX >= kx && mouseX < kx + key.w() * u && mouseY >= ky && mouseY < ky + key.h() * u) {
-                if (bindable(key.code())) selected = key.code();
+                if (bindable(key.code())) select(key.code());
+                typing = false;
                 return true;
             }
         }
-        List<Module> list = modules();
+        if (inside(mouseX, mouseY, (int) (left() + COLS * u - 62), (int) top() - 16, 62, 15)) {
+            close();
+            return true;
+        }
+        int x = (int) left();
         int cell = (int) (COLS * u / 4);
+        int ly = listY();
+        for (int i = 0; i < TABS.length; i++) {
+            if (inside(mouseX, mouseY, x + i * cell, ly - 30, cell - 3, 15)) {
+                tab = i;
+                page = 0;
+                typing = false;
+                return true;
+            }
+        }
+        if (tab == COMMANDS) {
+            typing = selected >= 0 && inside(mouseX, mouseY, x, ly, cell * 3 - 3, 16);
+            if (inside(mouseX, mouseY, x + cell * 3, ly, cell - 3, 15)) saveCommand();
+            List<Integer> keys = new ArrayList<>(Config.COMMANDS.keySet());
+            for (int i = 0; i < 3 && page * 3 + i < keys.size(); i++) {
+                int code = keys.get(page * 3 + i);
+                int cy = ly + 20 + i * 17;
+                if (inside(mouseX, mouseY, x + cell * 4 - 19, cy, 16, 15)) {
+                    Config.COMMANDS.remove(code);
+                    if (code == selected) command = "";
+                    page = Math.min(page, pages() - 1);
+                    Config.save();
+                    return true;
+                }
+                if (inside(mouseX, mouseY, x, cy, cell * 4 - 3, 15)) select(code);
+            }
+            return true;
+        }
+        List<Module> list = modules();
         for (int i = 0; selected >= 0 && i < PER_PAGE && page * PER_PAGE + i < list.size(); i++) {
-            int cx = (int) left() + i % 4 * cell;
-            int cy = listY() + i / 4 * 17;
-            if (mouseX >= cx && mouseX < cx + cell - 3 && mouseY >= cy && mouseY < cy + 15) {
+            if (inside(mouseX, mouseY, x + i % 4 * cell, ly + i / 4 * 17, cell - 3, 15)) {
                 Module m = list.get(page * PER_PAGE + i);
                 m.key = m.key == selected ? -1 : selected;
                 m.keyDown = true;
@@ -206,15 +302,28 @@ public class BindScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
-        int pages = (modules().size() + PER_PAGE - 1) / PER_PAGE;
-        page = Math.max(0, Math.min(pages - 1, page - (int) Math.signum(vertical)));
+        page = Math.max(0, Math.min(pages() - 1, page - (int) Math.signum(vertical)));
+        return true;
+    }
+
+    @Override
+    public boolean charTyped(char chr, int modifiers) {
+        if (typing && chr >= ' ' && command.length() < 100) command += chr;
         return true;
     }
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        // пока печатаем команду, клавиши не выбираются
+        if (typing) {
+            if (keyCode == 256) typing = false;
+            else if (keyCode == 257 || keyCode == 335) saveCommand();
+            else if (keyCode == 259 && !command.isEmpty()) command = command.substring(0, command.length() - 1);
+            else if (keyCode == 86 && hasControlDown()) command += client.keyboard.getClipboard().replace("\n", " ");
+            return true;
+        }
         if (keyCode != 256 && keyCode >= 0) {
-            selected = keyCode;
+            select(keyCode);
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);

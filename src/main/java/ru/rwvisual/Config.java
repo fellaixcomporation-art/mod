@@ -13,6 +13,8 @@ public final class Config {
     /** -1 - свой цвет темы из палитры. */
     public static int color = 0;
     public static int themeRgb = 0x8B5CF6;
+    /** Свои команды на клавишах: код клавиши -> команда. */
+    public static final java.util.Map<Integer, String> COMMANDS = new java.util.LinkedHashMap<>();
 
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("rwvisual.json");
 
@@ -45,6 +47,12 @@ public final class Config {
             JsonObject json = new Gson().fromJson(Files.readString(FILE, StandardCharsets.UTF_8), JsonObject.class);
             if (json.has("color")) color = Math.max(-1, Math.min(COLORS.length - 1, json.get("color").getAsInt()));
             if (json.has("themeRgb")) themeRgb = json.get("themeRgb").getAsInt();
+            if (json.has("commands")) {
+                COMMANDS.clear();
+                for (var entry : json.getAsJsonObject("commands").entrySet()) {
+                    COMMANDS.put(Integer.parseInt(entry.getKey()), entry.getValue().getAsString());
+                }
+            }
             if (json.has("waypoints")) {
                 Waypoint.ALL.clear();
                 for (com.google.gson.JsonElement element : json.getAsJsonArray("waypoints")) {
@@ -63,6 +71,7 @@ public final class Config {
                 if (json.has(m.name() + ".x")) m.x = json.get(m.name() + ".x").getAsFloat();
                 if (json.has(m.name() + ".y")) m.y = json.get(m.name() + ".y").getAsFloat();
                 if (json.has(m.name() + ".file")) m.file = json.get(m.name() + ".file").getAsString();
+                if (json.has(m.name() + ".slots")) m.slots = json.get(m.name() + ".slots").getAsInt();
                 if (json.has(m.name() + ".rgb")) m.rgb = json.get(m.name() + ".rgb").getAsInt();
                 if (json.has(m.name())) m.enabled = json.get(m.name()).getAsBoolean();
                 if (m.options.length > 0 && json.has(m.name() + ".opt")) {
@@ -81,6 +90,7 @@ public final class Config {
         for (Module m : Module.values()) {
             json.addProperty(m.name(), m.enabled);
             json.addProperty(m.name() + ".rgb", m.rgb);
+            json.addProperty(m.name() + ".slots", m.slots);
             json.addProperty(m.name() + ".file", m.file);
             json.addProperty(m.name() + ".alpha", m.alpha);
             json.addProperty(m.name() + ".amount", m.amount);
@@ -93,6 +103,9 @@ public final class Config {
             if (m.options.length > 0) json.addProperty(m.name() + ".opt", m.option);
         }
         if (backup != null) json.add("backup", backup);
+        JsonObject commands = new JsonObject();
+        COMMANDS.forEach((key, command) -> commands.addProperty(String.valueOf(key), command));
+        json.add("commands", commands);
         json.addProperty("crosshair", Crosshairs.encode());
         json.add("waypoints", new Gson().toJsonTree(Waypoint.ALL));
         try {
