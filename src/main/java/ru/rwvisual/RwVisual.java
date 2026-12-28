@@ -6,8 +6,11 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.ChatScreen;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.util.ActionResult;
@@ -16,6 +19,7 @@ import org.lwjgl.glfw.GLFW;
 public class RwVisual implements ClientModInitializer {
     public static KeyBinding menuKey;
     public static KeyBinding zoomKey;
+    public static KeyBinding markKey;
 
     /** Читаем клавишу напрямую: C занята и самой игрой, поэтому обычная проверка не срабатывает. */
     public static boolean zooming() {
@@ -41,6 +45,23 @@ public class RwVisual implements ClientModInitializer {
                 "Меню RW Visual", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "RW Visual"));
         zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "Зум", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "RW Visual"));
+
+        markKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "Поставить метку", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_B, "RW Visual"));
+
+        // Пока открыт чат, блоки на экране можно перетаскивать
+        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+            if (!(screen instanceof ChatScreen)) return;
+            ScreenMouseEvents.allowMouseClick(screen).register((s, x, y, button) -> button != 0 || !Hud.press(x, y));
+            ScreenMouseEvents.allowMouseRelease(screen).register((s, x, y, button) -> {
+                Hud.release();
+                return true;
+            });
+            ScreenMouseEvents.allowMouseScroll(screen).register(
+                    (s, x, y, horizontal, vertical) -> !Hud.wheel(x, y, vertical));
+            ScreenEvents.afterRender(screen).register((s, ctx, x, y, delta) -> Hud.editorFrame(ctx, x, y));
+            ScreenEvents.remove(screen).register(s -> Hud.release());
+        });
 
         ClientTickEvents.END_CLIENT_TICK.register(Effects::tick);
         HudRenderCallback.EVENT.register((context, tickCounter) -> Hud.render(context, tickCounter.getTickDelta(true)));

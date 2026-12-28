@@ -9,12 +9,14 @@ import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.item.Items;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.shape.VoxelShape;
+import net.minecraft.world.RaycastContext;
 import org.joml.Matrix4f;
 
 import java.util.ArrayDeque;
@@ -38,6 +40,8 @@ public final class WorldFx {
     private static Vec3d cam;
     private static Vec3d camRight;
     private static Vec3d camUp;
+    /** Прозрачность текущего эффекта из настроек. */
+    private static float fade = 1f;
 
     public static void jump(Vec3d pos) {
         if (Module.JUMP_CIRCLE.enabled) RINGS.add(new Point(pos.add(0, 0.03, 0), System.currentTimeMillis()));
@@ -51,7 +55,7 @@ public final class WorldFx {
             HITS.add(new Point(pos, now));
             return;
         }
-        for (int i = 0; i < 16; i++) {
+        for (int i = 0; i < 16 * Module.HIT_PARTICLES.amount; i++) {
             Vec3d velocity = new Vec3d(Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5)
                     .normalize().multiply(1.2 + Math.random());
             SPARKS.add(new Spark(pos, velocity, now));
@@ -103,6 +107,8 @@ public final class WorldFx {
             targetRing(target.getLerpedPos(tickDelta), target.getWidth(), target.getHeight(), now);
         }
         if (Module.BLOCK_OVERLAY.enabled) block(client);
+        if (Module.PREDICT.enabled) pearl(client, player, tickDelta);
+        if (Module.WAYPOINTS.enabled) marks();
 
         if (consumers instanceof VertexConsumerProvider.Immediate immediate) {
             immediate.draw(RenderLayer.getDebugQuads());
@@ -110,7 +116,9 @@ public final class WorldFx {
     }
 
     private static void vertex(Vec3d p, int color) {
-        buffer.vertex(matrix, (float) (p.x - cam.x), (float) (p.y - cam.y), (float) (p.z - cam.z)).color(color);
+        int a = (int) ((color >>> 24) * fade);
+        buffer.vertex(matrix, (float) (p.x - cam.x), (float) (p.y - cam.y), (float) (p.z - cam.z))
+                .color((a << 24) | (color & 0xFFFFFF));
     }
 
     private static void quad(Vec3d a, Vec3d b, Vec3d c, Vec3d d, int ca, int cb, int cc, int cd) {
@@ -152,7 +160,7 @@ public final class WorldFx {
 
     private static void trail(Vec3d feet, long now, boolean firstPerson) {
         Module m = Module.TRAIL;
-        long life = (long) (700 / m.speed);
+        long life = (long) (700 * m.amount / m.speed);
         if (!m.enabled) {
             TRAIL.clear();
             return;
@@ -162,6 +170,7 @@ public final class WorldFx {
         if (last == null || last.pos().squaredDistanceTo(feet) > 0.002) TRAIL.add(new Point(feet, now));
         while (!TRAIL.isEmpty() && now - TRAIL.peekFirst().time() > life) TRAIL.removeFirst();
 
+        fade = m.alpha;
         int color = Config.of(m);
         Point previous = null;
         for (Point point : TRAIL) {
@@ -193,6 +202,7 @@ public final class WorldFx {
         Module m = Module.JUMP_CIRCLE;
         long life = (long) (800 / m.speed);
         RINGS.removeIf(p -> now - p.time() > life);
+        fade = m.alpha;
         for (Point p : RINGS) {
             float t = (now - p.time()) / (float) life;
             double radius = 1.6 * m.size * Anim.easeOut(t);
@@ -206,6 +216,7 @@ public final class WorldFx {
         long life = (long) (600 / m.speed);
         int color = Config.of(m);
         SPARKS.removeIf(s -> now - s.time() > life);
+        fade = m.alpha;
         for (Spark s : SPARKS) {
             float t = (now - s.time()) / (float) life;
             Vec3d pos = s.pos().add(s.velocity().multiply(Anim.easeOut(t)));
@@ -230,6 +241,7 @@ public final class WorldFx {
         Module m = Module.KILL_EFFECT;
         long life = (long) (1400 / m.speed);
         BEAMS.removeIf(p -> now - p.time() > life);
+        fade = m.alpha;
         for (Point p : BEAMS) {
             float t = (now - p.time()) / (float) life;
             int bottom = Config.alpha(Config.of(m), 0.8f * (1f - t));
@@ -251,7 +263,10 @@ public final class WorldFx {
             FLIES.clear();
             return;
         }
-        while (FLIES.size() < 60) {
+        fade = m.alpha;
+        int wanted = (int) (60 * m.amount);
+        while (FLIES.size() > wanted) FLIES.remove(FLIES.size() - 1);
+        while (FLIES.size() < wanted) {
             FLIES.add(feet.add((Math.random() - 0.5) * 20, Math.random() * 7, (Math.random() - 0.5) * 20));
         }
         int color = Config.of(m);
@@ -271,10 +286,12 @@ public final class WorldFx {
     private static void head(Vec3d feet, double height) {
         if (Module.HALO.enabled) {
             Module m = Module.HALO;
+            fade = m.alpha;
             ring(feet.add(0, height + 0.35, 0), 0.35 * m.size, 0.12, Config.of(m), 0.9f);
         }
         if (Module.CHINA_HAT.enabled) {
             Module m = Module.CHINA_HAT;
+            fade = m.alpha;
             Vec3d rim = feet.add(0, height - 0.02, 0);
             Vec3d tip = feet.add(0, height + 0.32, 0);
             int center = Config.alpha(Config.of(m), 0.9f);
@@ -289,6 +306,7 @@ public final class WorldFx {
 
     private static void targetRing(Vec3d feet, double width, double height, long now) {
         Module m = Module.TARGET_RING;
+        fade = m.alpha;
         double time = now / 1000.0 * 2.5 * m.speed;
         Vec3d center = feet.add(0, (Math.sin(time) + 1) / 2 * height, 0);
         Vec3d tail = new Vec3d(0, -Math.cos(time) * 0.35, 0);
@@ -299,6 +317,58 @@ public final class WorldFx {
             Vec3d a = around(center, radius, Math.PI * 2 * i / 48);
             Vec3d b = around(center, radius, Math.PI * 2 * (i + 1) / 48);
             quad(a, b, b.add(tail), a.add(tail), edge, edge, clear, clear);
+        }
+    }
+
+    /** Куда упадёт перл, который игрок сам держит в руке. Чужие перлы не отслеживаются. */
+    private static void pearl(MinecraftClient client, ClientPlayerEntity player, float tickDelta) {
+        if (!player.getMainHandStack().isOf(Items.ENDER_PEARL) && !player.getOffHandStack().isOf(Items.ENDER_PEARL)) {
+            return;
+        }
+        Module m = Module.PREDICT;
+        fade = m.alpha;
+        int color = Config.of(m);
+        Vec3d pos = player.getCameraPosVec(tickDelta).subtract(0, 0.1, 0);
+        Vec3d own = player.getVelocity();
+        Vec3d velocity = player.getRotationVec(tickDelta).multiply(1.5)
+                .add(own.x, player.isOnGround() ? 0 : own.y, own.z);
+        double width = 0.025 * m.size;
+        for (int step = 0; step < 150; step++) {
+            velocity = velocity.add(0, -0.03, 0).multiply(0.99);
+            Vec3d next = pos.add(velocity);
+            BlockHitResult hit = client.world.raycast(new RaycastContext(pos, next,
+                    RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, player));
+            boolean landed = hit.getType() == HitResult.Type.BLOCK;
+            if (landed) next = hit.getPos();
+            if (step > 0) {
+                Vec3d side = camUp.multiply(width);
+                int line = Config.alpha(color, 0.9f);
+                quad(pos.add(side), next.add(side), next.subtract(side), pos.subtract(side), line, line, line, line);
+            }
+            pos = next;
+            if (landed) {
+                Vec3d spot = pos.add(0, 0.03, 0);
+                ring(spot, 0.6 * m.size, 0.4, color, 0.9f);
+                glow(spot.add(0, 0.2, 0), 0.1 * m.size, color, 0.9f);
+                return;
+            }
+        }
+    }
+
+    /** Лучи над своими метками. */
+    private static void marks() {
+        Module m = Module.WAYPOINTS;
+        fade = m.alpha;
+        for (Waypoint point : Waypoint.here()) {
+            Vec3d base = new Vec3d(point.x + 0.5, point.y, point.z + 0.5);
+            if (base.squaredDistanceTo(cam) > 192 * 192) continue;
+            int color = Config.PALETTE[Math.floorMod(point.color, Config.PALETTE.length)];
+            int low = Config.alpha(color, 0.55f);
+            int high = Config.alpha(color, 0f);
+            Vec3d side = camRight.multiply(0.12 * m.size);
+            Vec3d up = new Vec3d(0, 40, 0);
+            quad(base.subtract(side), base.add(side), base.add(side).add(up), base.subtract(side).add(up),
+                    low, low, high, high);
         }
     }
 
@@ -313,6 +383,7 @@ public final class WorldFx {
         Vec3d c = new Vec3d(box.maxX, box.minY, box.maxZ);
         Vec3d d = new Vec3d(box.minX, box.minY, box.maxZ);
         Vec3d up = new Vec3d(0, box.maxY - box.minY, 0);
+        fade = Module.BLOCK_OVERLAY.alpha;
         int color = Config.alpha(Config.of(Module.BLOCK_OVERLAY), 0.3f);
         quad(a, b, c, d, color, color, color, color);
         quad(a.add(up), b.add(up), c.add(up), d.add(up), color, color, color, color);

@@ -26,6 +26,8 @@ public enum Module {
 
     LOW_HP("Красные края при низком HP", Category.VISUAL, true),
     HALO("Нимб (3 лицо)", Category.VISUAL, false),
+    NEAR("Кто рядом", Category.HUD, false),
+    WAYPOINTS("Метки на экране", Category.VISUAL, true),
     TARGET_SQUARE("Квадрат на цели", Category.VISUAL, true, "Скобки", "Ровный", "Уголки"),
     CROSSHAIR("Свой прицел", Category.VISUAL, false, "Крест", "Точка", "Квадрат"),
     HIT_MARKER("Метка попадания", Category.VISUAL, true),
@@ -41,6 +43,7 @@ public enum Module {
     LOW_FIRE("Низкий огонь", Category.VISUAL, true),
     NO_HURT_CAM("Без тряски камеры", Category.VISUAL, true),
 
+    PREDICT("Траектория перла", Category.UTIL, false),
     FPS_BOOST("Буст FPS", Category.UTIL, false, "Мягкий", "Сильный"),
     FULLBRIGHT("Fullbright", Category.UTIL, true),
     ZOOM("Зум (клавиша C)", Category.UTIL, true, "4x", "2x", "8x"),
@@ -69,6 +72,30 @@ public enum Module {
     public int color = -1;
     public float size = 1f;
     public float speed = 1f;
+    public float alpha = 1f;
+    public float amount = 1f;
+    /** Клавиша включения, -1 - не назначена. */
+    public int key = -1;
+    public boolean keyDown;
+    /** Положение на экране в долях (0..1), -1 - стандартное. */
+    public float x = -1f;
+    public float y = -1f;
+
+    /** Какой блок на экране отвечает за размер и положение этой функции. */
+    public Module owner() {
+        return switch (this) {
+            case FPS, PING, CLOCK -> WATERMARK;
+            case SPEED, BIOME, MEMORY, HAND_ITEM, SESSION -> COORDS;
+            default -> this;
+        };
+    }
+
+    public void reset() {
+        color = -1;
+        size = speed = alpha = amount = 1f;
+        x = y = -1f;
+        key = -1;
+    }
 
     Module(String title, Category category, boolean enabled, String... options) {
         this.title = title;

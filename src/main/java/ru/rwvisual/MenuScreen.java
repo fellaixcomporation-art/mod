@@ -8,22 +8,22 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Меню: вкладки, поиск, карточки с переключателями. */
+/** Главное меню: вкладки, поиск, карточки и раздел меток. */
 public class MenuScreen extends Screen {
-    private static final int W = 360;
+    private static final int W = 372;
     private static final int H = 208;
-    private static final int CARD_W = 168;
-    private static final int CARD_H = 30;
+    private static final int CARD_W = 174;
+    private static final int CARD_H = 36;
+    private static final String[] TABS = {"Интерфейс", "Визуалы", "Утилиты", "Метки"};
+    private static final int MARKS = 3;
 
-    private static Module.Category tab = Module.Category.HUD;
+    private static int tab;
     private String search = "";
     private int scroll;
     private final long opened = System.currentTimeMillis();
     private long tabChanged = System.currentTimeMillis();
     private long lastFrame = System.nanoTime();
     private float scrollShown;
-    private float lineX = -1;
-    private float lineW;
     private final float[] toggle = new float[Module.values().length];
     private final float[] hovered = new float[Module.values().length];
 
@@ -44,15 +44,16 @@ public class MenuScreen extends Screen {
         List<Module> list = new ArrayList<>();
         String query = search.toLowerCase(Locale.ROOT);
         for (Module m : Module.values()) {
-            boolean match = query.isEmpty() ? m.category == tab : m.title.toLowerCase(Locale.ROOT).contains(query);
+            boolean match = query.isEmpty() ? m.category.ordinal() == tab
+                    : m.title.toLowerCase(Locale.ROOT).contains(query);
             if (match) list.add(m);
         }
         return list;
     }
 
     private int maxScroll() {
-        int rows = (visible().size() + 1) / 2;
-        return Math.max(0, rows * (CARD_H + 5) - (H - 40));
+        int total = tab == MARKS ? 28 + Waypoint.here().size() * 25 : (visible().size() + 1) / 2 * (CARD_H + 6);
+        return Math.max(0, total - (H - 42));
     }
 
     private int cardX(int i) {
@@ -60,17 +61,17 @@ public class MenuScreen extends Screen {
     }
 
     private int cardY(int i) {
-        return top() + 34 + (i / 2) * (CARD_H + 5) - Math.round(scrollShown);
+        return top() + 36 + (i / 2) * (CARD_H + 6) - Math.round(scrollShown);
     }
 
-    private static void round(DrawContext ctx, int x, int y, int w, int h, int r, int color) {
-        ctx.fill(x, y + r, x + w, y + h - r, color);
-        for (int i = 0; i < r; i++) {
-            double d = r - i - 0.5;
-            int cut = r - (int) Math.round(Math.sqrt(r * r - d * d));
-            ctx.fill(x + cut, y + i, x + w - cut, y + i + 1, color);
-            ctx.fill(x + cut, y + h - i - 1, x + w - cut, y + h - i, color);
-        }
+    private int rowY(int i) {
+        return top() + 64 + i * 25 - Math.round(scrollShown);
+    }
+
+    private int tabX(int index) {
+        int x = left() + 8;
+        for (int i = 0; i < index; i++) x += Ui.width(TABS[i]) + 20;
+        return x;
     }
 
     @Override
@@ -85,109 +86,126 @@ public class MenuScreen extends Screen {
         long frame = System.nanoTime();
         float dt = Math.min(0.1f, (frame - lastFrame) / 1_000_000_000f);
         lastFrame = frame;
+        scroll = Math.min(scroll, maxScroll());
         scrollShown = Anim.approach(scrollShown, scroll, 16f, dt);
         float slide = 1f - Anim.easeOut((System.currentTimeMillis() - opened) / 250f);
         ctx.getMatrices().push();
         ctx.getMatrices().translate(0f, slide * 30f, 0f);
         int x = left();
         int y = top();
-        ctx.drawCenteredTextWithShadow(textRenderer, "✦ RW Visual", width / 2, y - 13, 0xFFFFFFFF);
-        round(ctx, x, y, W, H, 8, 0xF0111019);
+        Ui.center(ctx, "✦ RW Visual", width / 2, y - 14, 0xFFFFFFFF);
+        Ui.round(ctx, x - 1, y - 1, W + 2, H + 2, 13, Config.alpha(Config.accent(), 0.35f));
+        Ui.round(ctx, x, y, W, H, 12, 0xF5100F18);
 
-        int tx = x + 10;
-        for (Module.Category category : Module.Category.values()) {
-            int tw = textRenderer.getWidth(category.title);
-            boolean active = search.isEmpty() && category == tab;
-            ctx.drawTextWithShadow(textRenderer, category.title, tx, y + 11, active ? 0xFFFFFFFF : 0xFF77758A);
-            if (active) {
-                if (lineX < 0) {
-                    lineX = tx;
-                    lineW = tw;
-                }
-                lineX = Anim.approach(lineX, tx, 16f, dt);
-                lineW = Anim.approach(lineW, tw, 16f, dt);
-                ctx.fill((int) lineX, y + 23, (int) (lineX + lineW), y + 25, Config.accent());
-            }
-            tx += tw + 16;
+        for (int i = 0; i < TABS.length; i++) {
+            boolean active = search.isEmpty() ? i == tab : tab == MARKS && i == MARKS;
+            int tx = tabX(i);
+            int tw = Ui.width(TABS[i]);
+            if (active) Ui.round(ctx, tx, y + 8, tw + 14, 18, 8, Config.alpha(Config.accent(), 0.85f));
+            Ui.draw(ctx, TABS[i], tx + 7, y + 13, active ? 0xFFFFFFFF : 0xFF8C8AA0);
         }
-        round(ctx, x + W - 118, y + 6, 110, 18, 5, 0xFF1C1A28);
-        ctx.drawTextWithShadow(textRenderer, search.isEmpty() ? "Поиск..." : textRenderer.trimToWidth(search, 94) + "_",
-                x + W - 111, y + 11, search.isEmpty() ? 0xFF66647A : 0xFFFFFFFF);
+        Ui.round(ctx, x + W - 98, y + 8, 90, 18, 8, 0xFF1D1B29);
+        String hint = tab == MARKS ? "Название..." : "Поиск...";
+        Ui.draw(ctx, search.isEmpty() ? hint : Ui.trim(search, 72) + "_", x + W - 91, y + 13,
+                search.isEmpty() ? 0xFF66647A : 0xFFFFFFFF);
 
         ctx.enableScissor(x, y + 32, x + W, y + H - 6);
+        if (tab == MARKS) {
+            marks(ctx, mouseX, mouseY);
+        } else {
+            cards(ctx, mouseX, mouseY, dt);
+        }
+        ctx.disableScissor();
+
+        int dx = width / 2 - Config.COLORS.length * 9;
+        Ui.round(ctx, dx - 6, y + H + 6, Config.COLORS.length * 18 + 8, 20, 10, 0xF5100F18);
+        for (int i = 0; i < Config.COLORS.length; i++) {
+            if (i == Config.color) Ui.round(ctx, dx + i * 18 - 2, y + H + 8, 16, 16, 8, 0xFFFFFFFF);
+            Ui.round(ctx, dx + i * 18, y + H + 10, 12, 12, 6, Config.COLORS[i]);
+        }
+        ctx.getMatrices().pop();
+    }
+
+    private void cards(DrawContext ctx, int mouseX, int mouseY, float dt) {
         List<Module> list = visible();
         for (int i = 0; i < list.size(); i++) {
             Module m = list.get(i);
             int cx = cardX(i);
             int cy = cardY(i);
-            boolean hover = inside(mouseX, mouseY, cx, cy, CARD_W, CARD_H);
             int id = m.ordinal();
+            boolean hover = inside(mouseX, mouseY, cx, cy, CARD_W, CARD_H);
             hovered[id] = Anim.approach(hovered[id], hover ? 1f : 0f, 14f, dt);
             toggle[id] = Anim.approach(toggle[id], m.enabled ? 1f : 0f, 14f, dt);
             float enter = Anim.easeOut((System.currentTimeMillis() - tabChanged - i * 20L) / 220f);
             ctx.getMatrices().push();
             ctx.getMatrices().translate(0f, (1f - enter) * 14f, 0f);
-            round(ctx, cx, cy, CARD_W, CARD_H, 6, Anim.mix(0xFF1A1826, 0xFF2A263B, hovered[id]));
-            boolean hasOptions = m.options.length > 0;
-            ctx.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(m.title, CARD_W - 50),
-                    cx + 7, cy + (hasOptions ? 5 : 11), m.enabled ? 0xFFFFFFFF : 0xFF9C9AAE);
-            if (hasOptions) {
-                ctx.drawTextWithShadow(textRenderer, "‹ " + m.options[m.option] + " ›", cx + 7, cy + 18, Config.accent());
-            }
-            ctx.drawTextWithShadow(textRenderer, "⚙", cx + CARD_W - 40, cy + 11, hover ? 0xFFFFFFFF : 0xFF66647A);
-            int sx = cx + CARD_W - 27;
-            round(ctx, sx, cy + 9, 20, 11, 5, Anim.mix(0xFF35324A, Config.accent(), toggle[id]));
-            round(ctx, sx + 1 + Math.round(9 * toggle[id]), cy + 10, 9, 9, 4, 0xFFFFFFFF);
+            Ui.round(ctx, cx, cy, CARD_W, CARD_H, 8, Anim.mix(0xFF1A1826, 0xFF262338, hovered[id]));
+            Ui.draw(ctx, Ui.trim(m.title, CARD_W - 40), cx + 8, cy + 6, m.enabled ? 0xFFFFFFFF : 0xFF9C9AAE);
+
+            boolean onButton = inside(mouseX, mouseY, cx + 6, cy + 19, 74, 14);
+            Ui.round(ctx, cx + 6, cy + 19, 74, 14, 6, onButton ? Config.accent() : 0xFF302C47);
+            Ui.center(ctx, "⚙ Настроить", cx + 43, cy + 22, 0xFFFFFFFF);
+            if (m.key >= 0) Ui.draw(ctx, "[" + SettingsScreen.keyName(m.key) + "]", cx + 86, cy + 22, 0xFF77758A);
+
+            int sx = cx + CARD_W - 31;
+            Ui.round(ctx, sx, cy + 11, 24, 13, 6.5f, Anim.mix(0xFF35324A, Config.accent(), toggle[id]));
+            Ui.round(ctx, sx + 2 + 11 * toggle[id], cy + 13, 9, 9, 4.5f, 0xFFFFFFFF);
             ctx.getMatrices().pop();
         }
-        ctx.disableScissor();
+    }
 
-        int dx = width / 2 - Config.COLORS.length * 9;
-        round(ctx, dx - 6, y + H + 6, Config.COLORS.length * 18 + 8, 20, 8, 0xF0111019);
-        for (int i = 0; i < Config.COLORS.length; i++) {
-            if (i == Config.color) round(ctx, dx + i * 18 - 2, y + H + 8, 16, 16, 7, 0xFFFFFFFF);
-            round(ctx, dx + i * 18, y + H + 10, 12, 12, 5, Config.COLORS[i]);
+    private void marks(DrawContext ctx, int mouseX, int mouseY) {
+        int x = left() + 8;
+        int y = top() + 36 - Math.round(scrollShown);
+        boolean hover = inside(mouseX, mouseY, x, y, W - 16, 22);
+        Ui.round(ctx, x, y, W - 16, 22, 8, hover ? Config.accent() : 0xFF302C47);
+        Ui.center(ctx, "+ Поставить метку здесь (в игре клавиша B)", width / 2, y + 7, 0xFFFFFFFF);
+        List<Waypoint> list = Waypoint.here();
+        for (int i = 0; i < list.size(); i++) {
+            Waypoint point = list.get(i);
+            int ry = rowY(i);
+            Ui.round(ctx, x, ry, W - 16, 21, 8, 0xFF1A1826);
+            Ui.round(ctx, x + 7, ry + 6, 9, 9, 4.5f,
+                    Config.PALETTE[Math.floorMod(point.color, Config.PALETTE.length)]);
+            Ui.draw(ctx, Ui.trim(point.name, 170), x + 23, ry + 6, 0xFFFFFFFF);
+            Ui.draw(ctx, point.x + " " + point.y + " " + point.z, x + 210, ry + 6, 0xFF8C8AA0);
+            Ui.round(ctx, x + W - 36, ry + 3, 16, 15, 6, 0xFF4A2432);
+            Ui.center(ctx, "✕", x + W - 28, ry + 6, 0xFFFFFFFF);
         }
-        ctx.getMatrices().pop();
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         int x = left();
         int y = top();
-        int tx = x + 10;
-        for (Module.Category category : Module.Category.values()) {
-            int tw = textRenderer.getWidth(category.title);
-            if (inside(mouseX, mouseY, tx - 4, y + 4, tw + 8, 24)) {
-                tab = category;
+        for (int i = 0; i < TABS.length; i++) {
+            if (inside(mouseX, mouseY, tabX(i), y + 8, Ui.width(TABS[i]) + 14, 18)) {
+                tab = i;
                 tabChanged = System.currentTimeMillis();
-                scrollShown = 0;
                 search = "";
                 scroll = 0;
+                scrollShown = 0;
                 return true;
             }
-            tx += tw + 16;
         }
         if (mouseY >= y + 32 && mouseY < y + H - 6) {
+            if (tab == MARKS) {
+                clickMarks(mouseX, mouseY);
+                return true;
+            }
             List<Module> list = visible();
             for (int i = 0; i < list.size(); i++) {
                 Module m = list.get(i);
                 int cx = cardX(i);
                 int cy = cardY(i);
                 if (!inside(mouseX, mouseY, cx, cy, CARD_W, CARD_H)) continue;
-                if (button == 1 || (mouseX >= cx + CARD_W - 44 && mouseX < cx + CARD_W - 29)) {
+                if (button == 1 || inside(mouseX, mouseY, cx + 6, cy + 19, 74, 14)) {
                     client.setScreen(new SettingsScreen(m, this));
-                    return true;
-                }
-                boolean onOption = m.options.length > 0 && mouseY >= cy + 15 && mouseX < cx + CARD_W - 46;
-                if (onOption) {
-                    m.option = (m.option + 1) % m.options.length;
-                    if (m == Module.HIT_SOUND && client.player != null) Effects.playHitSound(client.player);
                 } else {
                     m.enabled = !m.enabled;
                     Hud.notify(m);
+                    Config.save();
                 }
-                Config.save();
                 return true;
             }
         }
@@ -202,9 +220,33 @@ public class MenuScreen extends Screen {
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
+    private void clickMarks(double mouseX, double mouseY) {
+        int x = left() + 8;
+        if (inside(mouseX, mouseY, x, top() + 36 - Math.round(scrollShown), W - 16, 22)) {
+            Waypoint.create(search);
+            search = "";
+            return;
+        }
+        List<Waypoint> list = Waypoint.here();
+        for (int i = 0; i < list.size(); i++) {
+            Waypoint point = list.get(i);
+            int ry = rowY(i);
+            if (inside(mouseX, mouseY, x + W - 36, ry + 3, 16, 15)) {
+                Waypoint.ALL.remove(point);
+                Config.save();
+                return;
+            }
+            if (inside(mouseX, mouseY, x + 4, ry + 3, 16, 15)) {
+                point.color = (point.color + 1) % Config.PALETTE.length;
+                Config.save();
+                return;
+            }
+        }
+    }
+
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
-        scroll = Math.max(0, Math.min(maxScroll(), scroll - (int) (vertical * 18)));
+        scroll = Math.max(0, Math.min(maxScroll(), scroll - (int) (vertical * 20)));
         return true;
     }
 

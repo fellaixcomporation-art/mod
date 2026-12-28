@@ -2,6 +2,7 @@ package ru.rwvisual;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.util.InputUtil;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
@@ -34,6 +35,23 @@ public final class Effects {
     public static void tick(MinecraftClient client) {
         while (RwVisual.menuKey.wasPressed()) {
             if (client.currentScreen == null) client.setScreen(new MenuScreen());
+        }
+        for (Module m : Module.values()) {
+            if (m.key < 0) continue;
+            boolean down = client.currentScreen == null && client.player != null
+                    && InputUtil.isKeyPressed(client.getWindow().getHandle(), m.key);
+            if (down && !m.keyDown) {
+                m.enabled = !m.enabled;
+                Hud.notify(m);
+                Config.save();
+            }
+            m.keyDown = down;
+        }
+        while (RwVisual.markKey.wasPressed()) {
+            if (client.player != null) {
+                Waypoint.create("");
+                client.player.sendMessage(Text.literal("[RW Visual] Метка поставлена"), true);
+            }
         }
         updateGamma(client);
         FpsBoost.update(client);

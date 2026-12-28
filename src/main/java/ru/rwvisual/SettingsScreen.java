@@ -2,21 +2,28 @@ package ru.rwvisual;
 
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
 
-/** Отдельное окно настройки одной функции: вариант, цвет, размер, скорость. */
+/** Окно настройки одной функции. */
 public class SettingsScreen extends Screen {
-    private static final int W = 260;
-    private static final int H = 190;
+    private static final int W = 276;
+    private static final int H = 214;
+    private static final String[] SLIDERS = {"Размер", "Скорость", "Видимость", "Количество"};
 
     private final Module module;
     private final Screen parent;
-    private int dragging;
+    private int dragging = -1;
+    private boolean binding;
 
     public SettingsScreen(Module module, Screen parent) {
         super(Text.literal(module.title));
         this.module = module;
         this.parent = parent;
+    }
+
+    public static String keyName(int code) {
+        return InputUtil.Type.KEYSYM.createFromCode(code).getLocalizedText().getString();
     }
 
     private int left() {
@@ -27,9 +34,35 @@ public class SettingsScreen extends Screen {
         return (height - H) / 2;
     }
 
+    private float min(int i) {
+        return i == 2 ? 0.2f : 0.5f;
+    }
+
+    private float max(int i) {
+        return i == 0 ? 2.5f : i == 2 ? 1f : 2f;
+    }
+
+    private float value(int i) {
+        return switch (i) {
+            case 0 -> module.owner().size;
+            case 1 -> module.speed;
+            case 2 -> module.owner().alpha;
+            default -> module.amount;
+        };
+    }
+
+    private void set(int i, float value) {
+        switch (i) {
+            case 0 -> module.owner().size = value;
+            case 1 -> module.speed = value;
+            case 2 -> module.owner().alpha = value;
+            default -> module.amount = value;
+        }
+    }
+
     @Override
     public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        ctx.fill(0, 0, width, height, 0x60000000);
+        ctx.fill(0, 0, width, height, 0x70000000);
     }
 
     @Override
@@ -37,55 +70,54 @@ public class SettingsScreen extends Screen {
         super.render(ctx, mouseX, mouseY, delta);
         int x = left();
         int y = top();
-        ctx.fill(x, y, x + W, y + H, 0xF0111019);
-        ctx.fill(x, y, x + W, y + 2, Config.of(module));
-        ctx.drawTextWithShadow(textRenderer, module.title, x + 10, y + 11, 0xFFFFFFFF);
-        button(ctx, x + W - 60, y + 6, 50, module.enabled ? "Вкл" : "Выкл", module.enabled);
+        Ui.round(ctx, x - 1, y - 1, W + 2, H + 2, 13, Config.alpha(Config.of(module), 0.45f));
+        Ui.round(ctx, x, y, W, H, 12, 0xF8100F18);
+        Ui.draw(ctx, module.title, x + 12, y + 11, 0xFFFFFFFF);
+        button(ctx, x + W - 62, y + 7, 52, module.enabled ? "Вкл" : "Выкл", module.enabled);
 
-        ctx.drawTextWithShadow(textRenderer, "Вариант", x + 10, y + 36, 0xFF9C9AAE);
-        if (module.options.length == 0) {
-            ctx.drawTextWithShadow(textRenderer, "один", x + 70, y + 36, 0xFF66647A);
-        }
+        Ui.draw(ctx, "Вариант", x + 12, y + 31, 0xFF9C9AAE);
+        if (module.options.length == 0) Ui.draw(ctx, "только один", x + 66, y + 31, 0xFF66647A);
         for (int i = 0; i < module.options.length; i++) {
-            button(ctx, x + 10 + i * 49, y + 48, 47, module.options[i], i == module.option);
+            button(ctx, x + 10 + i * 52, y + 42, 49, module.options[i], i == module.option);
         }
 
-        ctx.drawTextWithShadow(textRenderer, "Цвет (первый - тема, R - радуга)", x + 10, y + 72, 0xFF9C9AAE);
+        Ui.draw(ctx, "Цвет  (T - тема, R - радуга)", x + 12, y + 64, 0xFF9C9AAE);
         for (int i = 0; i <= Config.PALETTE.length + 1; i++) {
-            int cx = x + 10 + i * 24;
+            int cx = x + 12 + i * 25;
             int color = i - 1;
-            if (module.color == color) ctx.fill(cx - 2, y + 82, cx + 20, y + 104, 0xFFFFFFFF);
-            int fill = color < 0 ? Config.accent() : color < Config.PALETTE.length ? Config.PALETTE[color] : 0xFF2A263B;
-            ctx.fill(cx, y + 84, cx + 18, y + 102, fill);
-            if (color < 0) ctx.drawCenteredTextWithShadow(textRenderer, "T", cx + 9, y + 89, 0xFFFFFFFF);
-            if (color == Config.PALETTE.length) ctx.drawCenteredTextWithShadow(textRenderer, "R", cx + 9, y + 89, 0xFFFFFFFF);
+            if (module.color == color) Ui.round(ctx, cx - 2, y + 74, 22, 22, 11, 0xFFFFFFFF);
+            int fill = color < 0 ? Config.accent() : color < Config.PALETTE.length ? Config.PALETTE[color] : 0xFF35324A;
+            Ui.round(ctx, cx, y + 76, 18, 18, 9, fill);
+            if (color < 0) Ui.center(ctx, "T", cx + 9, y + 81, 0xFFFFFFFF);
+            if (color == Config.PALETTE.length) Ui.center(ctx, "R", cx + 9, y + 81, 0xFFFFFFFF);
         }
 
-        slider(ctx, y + 112, "Размер", module.size);
-        slider(ctx, y + 134, "Скорость", module.speed);
-        button(ctx, x + W / 2 - 40, y + H - 24, 80, "Назад", true);
+        for (int i = 0; i < SLIDERS.length; i++) {
+            int sy = y + 101 + i * 17;
+            Ui.draw(ctx, SLIDERS[i], x + 12, sy + 4, 0xFF9C9AAE);
+            float part = (value(i) - min(i)) / (max(i) - min(i));
+            Ui.round(ctx, x + 80, sy + 6, 150, 4, 2, 0xFF35324A);
+            Ui.round(ctx, x + 80, sy + 6, 150 * part, 4, 2, Config.of(module));
+            Ui.round(ctx, x + 80 + 150 * part - 4.5f, sy + 3.5f, 9, 9, 4.5f, 0xFFFFFFFF);
+            Ui.draw(ctx, String.format("%.1f", value(i)), x + 240, sy + 4, 0xFFFFFFFF);
+        }
+
+        String bind = binding ? "Нажмите клавишу... (Delete - убрать)"
+                : "Клавиша включения: " + (module.key < 0 ? "нет" : keyName(module.key));
+        button(ctx, x + 10, y + 172, W - 20, bind, binding);
+        button(ctx, x + 10, y + 192, 110, "Сбросить", false);
+        button(ctx, x + W - 120, y + 192, 110, "Назад", true);
     }
 
     private void button(DrawContext ctx, int x, int y, int w, String text, boolean active) {
-        ctx.fill(x, y, x + w, y + 16, active ? Config.of(module) : 0xFF2A263B);
-        ctx.drawCenteredTextWithShadow(textRenderer, textRenderer.trimToWidth(text, w - 2), x + w / 2, y + 4, 0xFFFFFFFF);
-    }
-
-    /** Значения от 0.5 до 2.0. */
-    private void slider(DrawContext ctx, int y, String name, float value) {
-        int x = left();
-        ctx.drawTextWithShadow(textRenderer, name, x + 10, y + 4, 0xFF9C9AAE);
-        ctx.fill(x + 70, y + 7, x + 210, y + 9, 0xFF35324A);
-        int knob = x + 70 + (int) ((value - 0.5f) / 1.5f * 140);
-        ctx.fill(x + 70, y + 7, knob, y + 9, Config.of(module));
-        ctx.fill(knob - 3, y + 3, knob + 3, y + 13, 0xFFFFFFFF);
-        ctx.drawTextWithShadow(textRenderer, String.format("%.1f", value), x + 220, y + 4, 0xFFFFFFFF);
+        Ui.round(ctx, x, y, w, 16, 7, active ? Config.of(module) : 0xFF2A263B);
+        Ui.center(ctx, Ui.trim(text, w - 4), x + w / 2, y + 4, 0xFFFFFFFF);
     }
 
     private void slide(double mouseX) {
-        float value = 0.5f + (float) Math.max(0, Math.min(1, (mouseX - left() - 70) / 140)) * 1.5f;
-        if (dragging == 1) module.size = value;
-        if (dragging == 2) module.speed = value;
+        if (dragging < 0) return;
+        float part = (float) Math.max(0, Math.min(1, (mouseX - left() - 80) / 150));
+        set(dragging, min(dragging) + part * (max(dragging) - min(dragging)));
     }
 
     private static boolean inside(double mx, double my, int x, int y, int w, int h) {
@@ -96,23 +128,30 @@ public class SettingsScreen extends Screen {
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         int x = left();
         int y = top();
-        if (inside(mouseX, mouseY, x + W - 60, y + 6, 50, 16)) {
+        if (inside(mouseX, mouseY, x + W - 62, y + 7, 52, 16)) {
             module.enabled = !module.enabled;
             Hud.notify(module);
         }
         for (int i = 0; i < module.options.length; i++) {
-            if (inside(mouseX, mouseY, x + 10 + i * 49, y + 48, 47, 16)) {
+            if (inside(mouseX, mouseY, x + 10 + i * 52, y + 42, 49, 16)) {
                 module.option = i;
                 if (module == Module.HIT_SOUND && client.player != null) Effects.playHitSound(client.player);
             }
         }
         for (int i = 0; i <= Config.PALETTE.length + 1; i++) {
-            if (inside(mouseX, mouseY, x + 10 + i * 24, y + 84, 18, 18)) module.color = i - 1;
+            if (inside(mouseX, mouseY, x + 12 + i * 25, y + 76, 18, 18)) module.color = i - 1;
         }
-        if (inside(mouseX, mouseY, x + 66, y + 112, 148, 16)) dragging = 1;
-        if (inside(mouseX, mouseY, x + 66, y + 134, 148, 16)) dragging = 2;
+        for (int i = 0; i < SLIDERS.length; i++) {
+            if (inside(mouseX, mouseY, x + 74, y + 101 + i * 17, 162, 16)) dragging = i;
+        }
         slide(mouseX);
-        if (inside(mouseX, mouseY, x + W / 2 - 40, y + H - 24, 80, 16)) close();
+        if (inside(mouseX, mouseY, x + 10, y + 172, W - 20, 16)) binding = true;
+        if (inside(mouseX, mouseY, x + 10, y + 192, 110, 16)) {
+            module.reset();
+            module.owner().size = 1f;
+            module.owner().x = module.owner().y = -1f;
+        }
+        if (inside(mouseX, mouseY, x + W - 120, y + 192, 110, 16)) close();
         Config.save();
         return true;
     }
@@ -125,9 +164,21 @@ public class SettingsScreen extends Screen {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        dragging = 0;
+        dragging = -1;
         Config.save();
         return true;
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (binding) {
+            module.key = keyCode == 256 || keyCode == 261 ? -1 : keyCode;
+            module.keyDown = true;
+            binding = false;
+            Config.save();
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override

@@ -41,11 +41,22 @@ public final class Config {
         try {
             JsonObject json = new Gson().fromJson(Files.readString(FILE, StandardCharsets.UTF_8), JsonObject.class);
             if (json.has("color")) color = Math.floorMod(json.get("color").getAsInt(), COLORS.length);
+            if (json.has("waypoints")) {
+                Waypoint.ALL.clear();
+                for (com.google.gson.JsonElement element : json.getAsJsonArray("waypoints")) {
+                    Waypoint.ALL.add(new Gson().fromJson(element, Waypoint.class));
+                }
+            }
             if (json.has("backup")) backup = json.getAsJsonObject("backup");
             for (Module m : Module.values()) {
                 if (json.has(m.name() + ".color")) m.color = json.get(m.name() + ".color").getAsInt();
                 if (json.has(m.name() + ".size")) m.size = json.get(m.name() + ".size").getAsFloat();
                 if (json.has(m.name() + ".speed")) m.speed = json.get(m.name() + ".speed").getAsFloat();
+                if (json.has(m.name() + ".alpha")) m.alpha = json.get(m.name() + ".alpha").getAsFloat();
+                if (json.has(m.name() + ".amount")) m.amount = json.get(m.name() + ".amount").getAsFloat();
+                if (json.has(m.name() + ".key")) m.key = json.get(m.name() + ".key").getAsInt();
+                if (json.has(m.name() + ".x")) m.x = json.get(m.name() + ".x").getAsFloat();
+                if (json.has(m.name() + ".y")) m.y = json.get(m.name() + ".y").getAsFloat();
                 if (json.has(m.name())) m.enabled = json.get(m.name()).getAsBoolean();
                 if (m.options.length > 0 && json.has(m.name() + ".opt")) {
                     m.option = Math.floorMod(json.get(m.name() + ".opt").getAsInt(), m.options.length);
@@ -61,12 +72,18 @@ public final class Config {
         json.addProperty("color", color);
         for (Module m : Module.values()) {
             json.addProperty(m.name(), m.enabled);
+            json.addProperty(m.name() + ".alpha", m.alpha);
+            json.addProperty(m.name() + ".amount", m.amount);
+            json.addProperty(m.name() + ".key", m.key);
+            json.addProperty(m.name() + ".x", m.x);
+            json.addProperty(m.name() + ".y", m.y);
             json.addProperty(m.name() + ".color", m.color);
             json.addProperty(m.name() + ".size", m.size);
             json.addProperty(m.name() + ".speed", m.speed);
             if (m.options.length > 0) json.addProperty(m.name() + ".opt", m.option);
         }
         if (backup != null) json.add("backup", backup);
+        json.add("waypoints", new Gson().toJsonTree(Waypoint.ALL));
         try {
             Files.writeString(FILE, new Gson().toJson(json), StandardCharsets.UTF_8);
         } catch (Exception e) {
