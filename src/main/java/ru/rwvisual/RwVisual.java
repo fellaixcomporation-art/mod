@@ -1,5 +1,7 @@
 package ru.rwvisual;
 
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.text.Text;
 import net.fabricmc.api.ClientModInitializer;
@@ -89,6 +91,15 @@ public class RwVisual implements ClientModInitializer {
                 if (Accounts.valid(Accounts.current)) Accounts.use(Accounts.current);
             }
             if (Module.MAIN_MENU.enabled) client.setScreen(new MainMenuScreen());
+        });
+
+        // в классическом меню оставляем кнопку, чтобы вернуть своё
+        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+            if (screen.getClass() != TitleScreen.class || Module.MAIN_MENU.enabled) return;
+            Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("MinusVisual"), button -> {
+                Module.MAIN_MENU.enabled = true;
+                Config.save();
+            }).dimensions(4, 4, 90, 20).build());
         });
 
         // клон не настоящий: удар по нему не уходит на сервер, но эффекты показываются

@@ -17,6 +17,8 @@ public class SkinScreen extends Screen {
     private final Screen parent;
     private List<String> ids = Skins.ids();
     private int page;
+    private String nick = "";
+    private boolean typing;
 
     public SkinScreen(Screen parent) {
         super(Text.literal("Скины"));
@@ -44,7 +46,20 @@ public class SkinScreen extends Screen {
         Ui.round(ctx, x - 1, y - 1, W + 2, H + 2, 13, Config.alpha(Config.accent(), 0.6f));
         Ui.round(ctx, x, y, W, H, 12, 0xF8100F18);
         Ui.draw(ctx, "Скины", x + 12, y + 9, 0xFFFFFFFF);
-        Ui.draw(ctx, "Скин видите только вы", x + 70, y + 9, 0xFF77758A);
+        Ui.draw(ctx, SkinLoader.status.isEmpty() ? "Скин видите только вы" : SkinLoader.status, x + 70, y + 9, 0xFF77758A);
+        // скачанный в фоне скин надеваем здесь, в игровом потоке
+        if (!SkinLoader.ready.isEmpty()) {
+            Skins.forget(SkinLoader.ready);
+            Skins.selected = SkinLoader.ready;
+            Skins.slim = SkinLoader.readySlim;
+            SkinLoader.ready = "";
+            ids = Skins.ids();
+            Config.save();
+        }
+        int pages = Math.max(1, (ids.size() + PER_PAGE - 1) / PER_PAGE);
+        button(ctx, x + 204, y + 5, 20, "<", false);
+        Ui.center(ctx, (page + 1) + " / " + pages, x + 246, y + 9, 0xFFFFFFFF);
+        button(ctx, x + 268, y + 5, 20, ">", false);
 
         for (int i = 0; i < PER_PAGE && page * PER_PAGE + i < ids.size(); i++) {
             String id = ids.get(page * PER_PAGE + i);
@@ -68,7 +83,11 @@ public class SkinScreen extends Screen {
         button(ctx, x + 290, y + 178, 100, Skins.slim ? "Руки: тонкие" : "Руки: обычные", false);
         button(ctx, x + 290, y + 198, 100, "Обычный скин", Skins.selected.isEmpty());
         button(ctx, x + 10, y + 214, 100, "Открыть папку", false);
-        Ui.draw(ctx, "Колёсико - дальше", x + 118, y + 218, 0xFF77758A);
+        if (typing) Ui.round(ctx, x + 115, y + 213, 108, 18, 8, Config.accent());
+        Ui.round(ctx, x + 116, y + 214, 106, 16, 7, 0xFF1D1B29);
+        Ui.draw(ctx, nick.isEmpty() && !typing ? "Ник игрока..." : nick + (typing ? "_" : ""), x + 122, y + 218,
+                nick.isEmpty() && !typing ? 0xFF66647A : 0xFFFFFFFF);
+        button(ctx, x + 226, y + 214, 58, "Скачать", !nick.isEmpty());
         button(ctx, x + 290, y + 218, 100, "Назад", true);
     }
 
@@ -110,6 +129,10 @@ public class SkinScreen extends Screen {
                 if (Skins.texture(id) != null) Skins.selected = id;
             }
         }
+        typing = inside(mx, my, x + 116, y + 214, 106, 16);
+        if (inside(mx, my, x + 226, y + 214, 58, 16)) SkinLoader.download(nick);
+        if (inside(mx, my, x + 204, y + 5, 20, 16)) turn(-1);
+        if (inside(mx, my, x + 268, y + 5, 20, 16)) turn(1);
         if (inside(mx, my, x + 290, y + 178, 100, 16)) Skins.slim = !Skins.slim;
         if (inside(mx, my, x + 290, y + 198, 100, 16)) Skins.selected = "";
         if (inside(mx, my, x + 10, y + 214, 100, 16)) {
@@ -120,12 +143,37 @@ public class SkinScreen extends Screen {
         return true;
     }
 
-    @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
+    private void turn(int step) {
         ids = Skins.ids();
         int pages = Math.max(1, (ids.size() + PER_PAGE - 1) / PER_PAGE);
-        page = Math.max(0, Math.min(pages - 1, page - (int) Math.signum(vertical)));
+        page = Math.max(0, Math.min(pages - 1, page + step));
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
+        turn(-(int) Math.signum(vertical));
         return true;
+    }
+
+    @Override
+    public boolean charTyped(char chr, int modifiers) {
+        if (typing && nick.length() < 16 && (chr == '_' || chr < 128 && Character.isLetterOrDigit(chr))) nick += chr;
+        return true;
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (typing) {
+            if (keyCode == 259 && !nick.isEmpty()) {
+                nick = nick.substring(0, nick.length() - 1);
+                return true;
+            }
+            if (keyCode == 257 || keyCode == 335) {
+                SkinLoader.download(nick);
+                return true;
+            }
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override

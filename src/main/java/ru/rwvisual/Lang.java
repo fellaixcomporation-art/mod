@@ -43,6 +43,36 @@ public final class Lang {
     };
 
     static {
+        add("Красное худи", "Red hoodie");
+        add("Синее худи", "Blue hoodie");
+        add("Чёрное худи", "Black hoodie");
+        add("Розовое худи", "Pink hoodie");
+        add("Спорт красный", "Red sport");
+        add("Спорт синий", "Blue sport");
+        add("Кот", "Cat");
+        add("Медведь", "Bear");
+        add("Лягушка", "Frog");
+        add("Тигр", "Tiger");
+        add("Ангел", "Angel");
+        add("Демон", "Demon");
+        add("Пришелец", "Alien");
+        add("Доктор", "Doctor");
+        add("Пожарный", "Firefighter");
+        add("Шахтёр", "Miner");
+        add("Король", "King");
+        add("Вампир", "Vampire");
+        add("Мумия", "Mummy");
+        add("Снеговик", "Snowman");
+        add("Пчела", "Bee");
+        add("Диджей", "DJ");
+        add("Полицейский", "Police");
+        add("Галактика", "Galaxy");
+        add("Лавовый", "Lava");
+        add("Студент", "Student");
+        add("Ник игрока...", "Player nick...");
+        add("Скачать", "Download");
+        add("Скачиваю...", "Downloading...");
+        add("Не нашёл такой скин", "Skin not found");
         add("Своё главное меню", "Custom main menu");
         add("Одиночная игра", "Singleplayer");
         add("Сетевая игра", "Multiplayer");

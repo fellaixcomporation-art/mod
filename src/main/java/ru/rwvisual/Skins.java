@@ -22,10 +22,12 @@ import java.util.stream.Stream;
 public final class Skins {
     public static final Path FOLDER = FabricLoader.getInstance().getConfigDir().resolve("rwvisual_skins");
     private static final String[] IDS = {"ninja", "knight", "astronaut", "hoodie", "cyber", "fire", "ice",
-            "pirate", "zombie", "robot", "samurai", "ranger", "chef", "panda", "fox", "skeleton", "suit", "neon"};
+            "pirate", "zombie", "robot", "samurai", "ranger", "chef", "panda", "fox", "skeleton", "suit", "neon",
+            "hoodred", "hoodblue", "hoodblack", "hoodpink", "sportred", "sportblue", "cat", "bear", "frog", "tiger", "angel", "demon", "alien", "doctor", "fireman", "miner", "king", "vampire", "mummy", "snowman", "bee", "dj", "police", "galaxy", "lava", "student"};
     private static final String[] TITLES = {"Ниндзя", "Рыцарь", "Космонавт", "Худи", "Киберпанк", "Огненный маг",
             "Ледяной маг", "Пират", "Зомби", "Робот", "Самурай", "Лесник", "Повар", "Панда", "Лис", "Скелет",
-            "Костюм", "Неон"};
+            "Костюм", "Неон",
+            "Красное худи", "Синее худи", "Чёрное худи", "Розовое худи", "Спорт красный", "Спорт синий", "Кот", "Медведь", "Лягушка", "Тигр", "Ангел", "Демон", "Пришелец", "Доктор", "Пожарный", "Шахтёр", "Король", "Вампир", "Мумия", "Снеговик", "Пчела", "Диджей", "Полицейский", "Галактика", "Лавовый", "Студент"};
 
     /** Пусто - обычный скин, иначе имя из списка или имя файла. */
     public static String selected = "";
@@ -55,6 +57,11 @@ public final class Skins {
             if (IDS[i].equals(id)) return TITLES[i];
         }
         return id.substring(0, Math.max(0, id.lastIndexOf('.')));
+    }
+
+    /** Забывает загруженную картинку, чтобы прочитать файл заново. */
+    public static void forget(String id) {
+        LOADED.remove(id);
     }
 
     /** Картинка скина или null, если файл не подходит. */
