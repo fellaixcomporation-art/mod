@@ -13,6 +13,7 @@ public final class Config {
     /** -1 - свой цвет темы из палитры. */
     public static int color = 0;
     public static int themeRgb = 0x8B5CF6;
+    public static boolean english;
     /** Свои команды на клавишах: код клавиши -> команда. */
     public static final java.util.Map<Integer, String> COMMANDS = new java.util.LinkedHashMap<>();
 
@@ -47,6 +48,7 @@ public final class Config {
             JsonObject json = new Gson().fromJson(Files.readString(FILE, StandardCharsets.UTF_8), JsonObject.class);
             if (json.has("color")) color = Math.max(-1, Math.min(COLORS.length - 1, json.get("color").getAsInt()));
             if (json.has("themeRgb")) themeRgb = json.get("themeRgb").getAsInt();
+            if (json.has("english")) english = json.get("english").getAsBoolean();
             if (json.has("commands")) {
                 COMMANDS.clear();
                 for (var entry : json.getAsJsonObject("commands").entrySet()) {
@@ -87,6 +89,7 @@ public final class Config {
         JsonObject json = new JsonObject();
         json.addProperty("color", color);
         json.addProperty("themeRgb", themeRgb);
+        json.addProperty("english", english);
         for (Module m : Module.values()) {
             json.addProperty(m.name(), m.enabled);
             json.addProperty(m.name() + ".rgb", m.rgb);

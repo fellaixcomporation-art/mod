@@ -10,6 +10,10 @@ import net.minecraft.entity.EquipmentSlot;
 public final class Clone {
     private static OtherClientPlayerEntity copy;
 
+    public static OtherClientPlayerEntity get() {
+        return copy;
+    }
+
     public static boolean is(Entity entity) {
         return copy != null && entity == copy;
     }
@@ -30,9 +34,13 @@ public final class Clone {
                 protected void tickCramming() {
                 }
             };
-            copy.copyPositionAndRotation(player);
-            copy.setHeadYaw(player.getHeadYaw());
-            copy.setBodyYaw(player.getYaw());
+            // ставим в двух блоках перед игроком, лицом к нему, иначе копию не видно
+            double angle = Math.toRadians(player.getYaw());
+            float back = player.getYaw() + 180f;
+            copy.refreshPositionAndAngles(player.getX() - Math.sin(angle) * 2, player.getY(),
+                    player.getZ() + Math.cos(angle) * 2, back, 0f);
+            copy.setHeadYaw(back);
+            copy.setBodyYaw(back);
             for (EquipmentSlot slot : EquipmentSlot.values()) {
                 copy.equipStack(slot, player.getEquippedStack(slot).copy());
             }

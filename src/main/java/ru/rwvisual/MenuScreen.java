@@ -10,13 +10,14 @@ import java.util.Locale;
 
 /** Главное меню: вкладки, поиск, карточки и раздел меток. */
 public class MenuScreen extends Screen {
-    private static final int W = 372;
+    private static final int W = 420;
     private static final int H = 208;
-    private static final int CARD_W = 174;
+    private static final int CARD_W = 198;
     private static final int CARD_H = 36;
-    private static final String[] TABS = {"Интерфейс", "Визуалы", "Утилиты", "Метки", "Бинды"};
+    private static final String[] TABS = {"Интерфейс", "Визуалы", "Утилиты", "Метки", "Бинды", "Настройки"};
     private static final int MARKS = 3;
     private static final int BINDS = 4;
+    private static final int SETTINGS = 5;
 
     private static int tab;
     private String search = "";
@@ -53,13 +54,15 @@ public class MenuScreen extends Screen {
         String query = search.toLowerCase(Locale.ROOT);
         for (Module m : Module.values()) {
             boolean match = query.isEmpty() ? m.category.ordinal() == tab
-                    : m.title.toLowerCase(Locale.ROOT).contains(query);
+                    : m.title.toLowerCase(Locale.ROOT).contains(query)
+                    || Lang.en(m.title).toLowerCase(Locale.ROOT).contains(query);
             if (match) list.add(m);
         }
         return list;
     }
 
     private int maxScroll() {
+        if (tab == SETTINGS) return 0;
         int total = tab == MARKS ? 52 + Waypoint.here().size() * 25 : (visible().size() + 1) / 2 * (CARD_H + 6);
         return Math.max(0, total - (H - 42));
     }
@@ -78,7 +81,7 @@ public class MenuScreen extends Screen {
 
     private int tabX(int index) {
         int x = left() + 8;
-        for (int i = 0; i < index; i++) x += Ui.width(TABS[i]) + 16;
+        for (int i = 0; i < index; i++) x += Ui.width(TABS[i]) + 12;
         return x;
     }
 
@@ -101,7 +104,7 @@ public class MenuScreen extends Screen {
         ctx.getMatrices().translate(0f, slide * 30f, 0f);
         int x = left();
         int y = top();
-        Ui.center(ctx, "✦ MinusVisual 2.1", width / 2, y - 14, 0xFFFFFFFF);
+        Ui.center(ctx, "✦ MinusVisual 2.2", width / 2, y - 14, 0xFFFFFFFF);
         Ui.round(ctx, x - 1, y - 1, W + 2, H + 2, 13, Config.alpha(Config.accent(), 0.35f));
         Ui.round(ctx, x, y, W, H, 12, 0xF5100F18);
 
@@ -109,10 +112,10 @@ public class MenuScreen extends Screen {
             boolean active = search.isEmpty() ? i == tab : tab == MARKS && i == MARKS;
             int tx = tabX(i);
             int tw = Ui.width(TABS[i]);
-            if (active) Ui.round(ctx, tx, y + 8, tw + 14, 18, 8, Config.alpha(Config.accent(), 0.85f));
-            Ui.draw(ctx, TABS[i], tx + 7, y + 13, active ? 0xFFFFFFFF : 0xFF8C8AA0);
+            if (active) Ui.round(ctx, tx, y + 8, tw + 10, 18, 8, Config.alpha(Config.accent(), 0.85f));
+            Ui.draw(ctx, TABS[i], tx + 5, y + 13, active ? 0xFFFFFFFF : 0xFF8C8AA0);
         }
-        if (tab != MARKS) {
+        if (tab != MARKS && tab != SETTINGS) {
             Ui.round(ctx, x + W - 80, y + 8, 72, 18, 8, 0xFF1D1B29);
             Ui.draw(ctx, search.isEmpty() ? "Поиск..." : Ui.trim(search, 54) + "_", x + W - 74, y + 13,
                     search.isEmpty() ? 0xFF66647A : 0xFFFFFFFF);
@@ -121,10 +124,20 @@ public class MenuScreen extends Screen {
         ctx.enableScissor(x, y + 32, x + W, y + H - 6);
         if (tab == MARKS) {
             marks(ctx, mouseX, mouseY);
+        } else if (tab == SETTINGS) {
+            options(ctx, mouseX, mouseY);
         } else {
             cards(ctx, mouseX, mouseY, dt);
         }
         ctx.disableScissor();
+        // полоса прокрутки: видно, что ниже есть ещё функции
+        int max = maxScroll();
+        if (max > 0) {
+            float view = H - 42;
+            float bar = view * view / (view + max);
+            Ui.round(ctx, x + W - 5, y + 34 + (view - bar) * Math.min(1f, scrollShown / max), 3, bar, 1.5f,
+                    Config.alpha(Config.accent(), 0.8f));
+        }
 
         int dx = width / 2 - (Config.COLORS.length + 1) * 9;
         Ui.round(ctx, dx - 6, y + H + 6, (Config.COLORS.length + 1) * 18 + 8, 20, 10, 0xF5100F18);
@@ -167,6 +180,36 @@ public class MenuScreen extends Screen {
         }
     }
 
+    private void options(DrawContext ctx, int mouseX, int mouseY) {
+        int x = left() + 8;
+        int y = top() + 36;
+        Ui.draw(ctx, "Язык меню", x + 4, y + 8, 0xFF9C9AAE);
+        choice(ctx, x + 110, y + 2, 100, "Русский", !Config.english);
+        choice(ctx, x + 216, y + 2, 100, "English", Config.english);
+        choice(ctx, x, y + 32, W - 16, "Сбросить положение блоков на экране",
+                inside(mouseX, mouseY, x, y + 32, W - 16, 20));
+        Ui.center(ctx, "Меню открывается правым Shift", width / 2, y + 66, 0xFF66647A);
+    }
+
+    private void choice(DrawContext ctx, int x, int y, int w, String text, boolean active) {
+        Ui.round(ctx, x, y, w, 20, 8, active ? Config.accent() : 0xFF302C47);
+        Ui.center(ctx, text, x + w / 2, y + 6, 0xFFFFFFFF);
+    }
+
+    private void clickOptions(double mouseX, double mouseY) {
+        int x = left() + 8;
+        int y = top() + 36;
+        if (inside(mouseX, mouseY, x + 110, y + 2, 100, 20)) Config.english = false;
+        if (inside(mouseX, mouseY, x + 216, y + 2, 100, 20)) Config.english = true;
+        if (inside(mouseX, mouseY, x, y + 32, W - 16, 20)) {
+            for (Module m : Module.values()) {
+                m.x = m.y = -1f;
+                m.size = 1f;
+            }
+        }
+        Config.save();
+    }
+
     private void marks(DrawContext ctx, int mouseX, int mouseY) {
         int x = left() + 8;
         int y = top() + 36 - Math.round(scrollShown);
@@ -205,7 +248,7 @@ public class MenuScreen extends Screen {
         int x = left();
         int y = top();
         for (int i = 0; i < TABS.length; i++) {
-            if (inside(mouseX, mouseY, tabX(i), y + 8, Ui.width(TABS[i]) + 14, 18)) {
+            if (inside(mouseX, mouseY, tabX(i), y + 8, Ui.width(TABS[i]) + 10, 18)) {
                 // клавиатуре нужно всё окно, поэтому у вкладки свой экран
                 if (i == BINDS) {
                     client.setScreen(new BindScreen(this));
@@ -220,6 +263,10 @@ public class MenuScreen extends Screen {
             }
         }
         if (mouseY >= y + 32 && mouseY < y + H - 6) {
+            if (tab == SETTINGS && search.isEmpty()) {
+                clickOptions(mouseX, mouseY);
+                return true;
+            }
             if (tab == MARKS) {
                 clickMarks(mouseX, mouseY);
                 return true;
@@ -325,7 +372,7 @@ public class MenuScreen extends Screen {
             }
             return true;
         }
-        if (chr >= ' ' && search.length() < 24) {
+        if (tab != SETTINGS && chr >= ' ' && search.length() < 24) {
             search += chr;
             scroll = 0;
         }

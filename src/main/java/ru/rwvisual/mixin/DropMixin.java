@@ -21,7 +21,7 @@ public class DropMixin {
         boolean slot = (Module.DROP_LOCK.slots & 1 << player.getInventory().selectedSlot) != 0;
         boolean item = Module.DROP_LOCK.option == 0 && (held.isDamageable() || held.isOf(Items.TOTEM_OF_UNDYING));
         if (slot || item) {
-            if (!held.isEmpty()) player.sendMessage(Text.literal("§cВыброс заблокирован"), true);
+            if (!held.isEmpty()) player.sendMessage(Text.literal(ru.rwvisual.Lang.t("§cВыброс заблокирован")), true);
             cir.setReturnValue(false);
         }
     }

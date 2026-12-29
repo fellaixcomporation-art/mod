@@ -102,7 +102,16 @@ public final class WorldFx {
         sparks(now);
         beams(now);
         ambient(feet, now);
-        if (!firstPerson) head(feet, player.getHeight());
+        if (!firstPerson) {
+            head(feet, player.getHeight());
+            wings(feet, player.bodyYaw, now);
+        }
+        // на клоне украшения видно и от первого лица
+        if (Clone.get() != null) {
+            Vec3d at = Clone.get().getLerpedPos(tickDelta);
+            head(at, Clone.get().getHeight());
+            wings(at, Clone.get().bodyYaw, now);
+        }
         if (client.targetedEntity instanceof LivingEntity target && Module.TARGET_RING.enabled) {
             targetRing(target.getLerpedPos(tickDelta), target.getWidth(), target.getHeight(), now);
         }
@@ -302,6 +311,33 @@ public final class WorldFx {
                 quad(tip, a, b, tip, center, edge, edge, center);
             }
         }
+    }
+
+    /** Полупрозрачные крылья из перьев, плавно машут за спиной. */
+    private static void wings(Vec3d feet, float bodyYaw, long now) {
+        Module m = Module.WINGS;
+        if (!m.enabled) return;
+        fade = m.alpha;
+        double angle = Math.toRadians(bodyYaw);
+        Vec3d forward = new Vec3d(-Math.sin(angle), 0, Math.cos(angle));
+        Vec3d right = new Vec3d(-Math.cos(angle), 0, -Math.sin(angle));
+        double flap = 0.55 + 0.35 * Math.sin(now / 1000.0 * 2.5 * m.speed);
+        int inner = Config.alpha(Config.of(m), 0.8f);
+        int outer = Config.alpha(Config.of(m), 0.1f);
+        for (int side : new int[]{-1, 1}) {
+            Vec3d root = feet.add(forward.multiply(-0.18)).add(right.multiply(side * 0.08)).add(0, 1.25, 0);
+            Vec3d out = right.multiply(side * Math.cos(flap)).add(forward.multiply(-Math.sin(flap)));
+            for (int i = 0; i < 7; i++) {
+                Vec3d a = feather(root, out, 55 - i * 17, (1.25 - i * 0.11) * m.size);
+                Vec3d b = feather(root, out, 55 - i * 17 - 13, (0.85 - i * 0.08) * m.size);
+                quad(root, a, b, root, inner, outer, outer, inner);
+            }
+        }
+    }
+
+    private static Vec3d feather(Vec3d root, Vec3d out, double degrees, double length) {
+        double r = Math.toRadians(degrees);
+        return root.add(out.multiply(Math.cos(r) * length)).add(0, Math.sin(r) * length, 0);
     }
 
     private static void targetRing(Vec3d feet, double width, double height, long now) {

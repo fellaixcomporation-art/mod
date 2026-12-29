@@ -26,6 +26,7 @@ public class RwVisual implements ClientModInitializer {
     public static KeyBinding markKey;
     public static KeyBinding nearKey;
     public static KeyBinding copyKey;
+    public static KeyBinding freeLookKey;
 
     /** Читаем клавишу напрямую: C занята и самой игрой, поэтому обычная проверка не срабатывает. */
     public static boolean zooming() {
@@ -67,6 +68,9 @@ public class RwVisual implements ClientModInitializer {
 
         copyKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "Копировать координаты", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_H, "MinusVisual"));
+
+        freeLookKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "Фрилук (держать)", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, "MinusVisual"));
 
         // клон не настоящий: удар по нему не уходит на сервер, но эффекты показываются
         UseEntityCallback.EVENT.register((player, world, hand, entity, hit) ->

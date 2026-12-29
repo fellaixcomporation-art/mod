@@ -1,0 +1,282 @@
+package ru.rwvisual;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/** Английский язык интерфейса: переводим готовые строки перед выводом. */
+public final class Lang {
+    private static final Map<String, String> EXACT = new HashMap<>();
+    /** Куски строк, в которых есть числа или названия. */
+    private static final String[][] PARTS = {
+            {"[MinusVisual] Вы умерли: ", "[MinusVisual] You died: "},
+            {"Клавиша включения: ", "Toggle key: "},
+            {"Выбрано: ", "Selected: "},
+            {"   •   страница ", "   •   page "},
+            {" (колёсико)", " (scroll)"},
+            {" из ", " of "},
+            {"Биом: ", "Biome: "},
+            {"ОЗУ ", "RAM "},
+            {" МБ", " MB"},
+            {"Секундомер ", "Stopwatch "},
+            {"Сессия ", "Session "},
+            {" бл/с", " b/s"},
+            {"Комбо x", "Combo x"},
+            {"Прицелы: ", "Crosshairs: "},
+            {"Прицел: ", "Crosshair: "},
+            {"Зеркало: ", "Mirror: "},
+            {"Мышь ", "Mouse "},
+            {" с назад", " s ago"},
+            {"§cСкоро сломается: ", "§cAlmost broken: "},
+            {"Мир ", "Overworld "},
+            {"Ад ", "Nether "},
+    };
+
+    static {
+        add("Вкл", "On");
+        add("Выкл", "Off");
+        add("вкл", "on");
+        add("выкл", "off");
+        add("Ванильные", "Vanilla");
+        add("Кастомные", "Custom");
+        add("Свои файлы: колёсико - дальше", "Your files: scroll for more");
+        add("Открыть папку", "Open folder");
+        add("Громкость", "Volume");
+        add("Высота", "Pitch");
+        add("Назад", "Back");
+        add("Интерфейс", "HUD");
+        add("Визуалы", "Visuals");
+        add("Утилиты", "Utility");
+        add("Метки", "Marks");
+        add("Бинды", "Binds");
+        add("Настройки", "Settings");
+        add("Название", "Name");
+        add("Поиск...", "Search...");
+        add("⚙ Настроить", "⚙ Settings");
+        add("Добавить", "Add");
+        add("+ Метка там, где я стою (в игре клавиша B)", "+ Mark where I stand (key B in game)");
+        add("Ватермарка", "Watermark");
+        add("Счётчик FPS", "FPS counter");
+        add("Пинг", "Ping");
+        add("Часы", "Clock");
+        add("Координаты", "Coordinates");
+        add("Скорость (блоки/с)", "Speed (blocks/s)");
+        add("Время сессии", "Session time");
+        add("Список функций", "Module list");
+        add("Броня и прочность", "Armor and durability");
+        add("Инвентарь на экране", "Inventory on screen");
+        add("Эффекты зелий", "Potion effects");
+        add("Клавиши и CPS", "Keys and CPS");
+        add("Тотемы и гэпплы", "Totems and gapples");
+        add("Панель цели", "Target panel");
+        add("Биом", "Biome");
+        add("Компас", "Compass");
+        add("Память (ОЗУ)", "Memory (RAM)");
+        add("Предмет в руке", "Held item");
+        add("Счётчик комбо", "Combo counter");
+        add("Уведомления", "Notifications");
+        add("Красные края при низком HP", "Red edges on low HP");
+        add("Нимб (3 лицо)", "Halo (3rd person)");
+        add("Панель /near", "/near panel");
+        add("Обычная", "Default");
+        add("Авто-обновление /near", "/near auto refresh");
+        add("15 с", "15 s");
+        add("10 с", "10 s");
+        add("30 с", "30 s");
+        add("60 с", "60 s");
+        add("Секундомер", "Stopwatch");
+        add("Клон игрока", "Fake player");
+        add("Фрилук (Левый Alt)", "Free look (Left Alt)");
+        add("Крылья (3 лицо)", "Wings (3rd person)");
+        add("Метки на экране", "Waypoints on screen");
+        add("Видимость в воде", "Water visibility");
+        add("Видимость в лаве", "Lava visibility");
+        add("Квадрат на цели", "Target square");
+        add("Скобки", "Brackets");
+        add("Ровный", "Solid");
+        add("Уголки", "Corners");
+        add("Свой прицел", "Custom crosshair");
+        add("Крест", "Cross");
+        add("Точка", "Dot");
+        add("Квадрат", "Square");
+        add("Крест с точкой", "Cross dot");
+        add("Круг", "Circle");
+        add("Круг с точкой", "Circle dot");
+        add("Т-образный", "T shape");
+        add("Ромб", "Diamond");
+        add("Икс", "X");
+        add("Шеврон", "Chevron");
+        add("Снайпер", "Sniper");
+        add("Толстый крест", "Thick cross");
+        add("Треугольник", "Triangle");
+        add("Четыре штриха", "Four lines");
+        add("Мой", "Mine");
+        add("Метка попадания", "Hit marker");
+        add("Эффект удара", "Hit effect");
+        add("Кристаллы", "Crystals");
+        add("Искры", "Sparks");
+        add("Волна", "Wave");
+        add("Эффект убийства", "Kill effect");
+        add("Волна при прыжке", "Jump circle");
+        add("Одна", "Single");
+        add("Двойная", "Double");
+        add("Шлейф за игроком", "Player trail");
+        add("Лента", "Ribbon");
+        add("Две линии", "Two lines");
+        add("По земле", "Ground");
+        add("Атмосфера вокруг", "Ambient particles");
+        add("Светлячки", "Fireflies");
+        add("Снег", "Snow");
+        add("Кольцо вокруг цели", "Target ring");
+        add("Шляпа (3 лицо)", "Hat (3rd person)");
+        add("Подсветка блока", "Block overlay");
+        add("Заливка", "Fill");
+        add("Градиент", "Gradient");
+        add("Пульс", "Pulse");
+        add("Перелив", "Shimmer");
+        add("Полосы", "Stripes");
+        add("Сканер", "Scanner");
+        add("Клетка", "Checker");
+        add("Контур", "Outline");
+        add("Огонь", "Fire");
+        add("Радуга", "Rainbow");
+        add("Вода", "Water");
+        add("Лава", "Lava");
+        add("Космос", "Galaxy");
+        add("Голограмма", "Hologram");
+        add("Кристалл", "Crystal");
+        add("Время суток", "Time of day");
+        add("Закат", "Sunset");
+        add("Ночь", "Night");
+        add("День", "Day");
+        add("Утро", "Morning");
+        add("Низкий огонь", "Low fire");
+        add("Без тряски камеры", "No hurt cam");
+        add("Траектория перла", "Pearl prediction");
+        add("Защита от выброса", "Drop lock");
+        add("С вещами", "With gear");
+        add("Только слоты", "Slots only");
+        add("Напоминание о еде", "Food reminder");
+        add("Инвентарь заполнен", "Full inventory");
+        add("Копировать XYZ (H)", "Copy XYZ (H)");
+        add("Буст FPS", "FPS boost");
+        add("Мягкий", "Soft");
+        add("Сильный", "Strong");
+        add("Максимум", "Maximum");
+        add("Зум (клавиша C)", "Zoom (key C)");
+        add("Авто-спринт", "Auto sprint");
+        add("Звук удара", "Hit sound");
+        add("Опыт", "XP");
+        add("Колокол", "Bell");
+        add("Дзынь", "Ding");
+        add("Стрела", "Arrow");
+        add("Наковальня", "Anvil");
+        add("Крит", "Crit");
+        add("Удар", "Punch");
+        add("Стекло", "Glass");
+        add("Уровень", "Level up");
+        add("Ксилофон", "Xylophone");
+        add("Щелчок", "Click");
+        add("Тотем", "Totem");
+        add("Гром", "Thunder");
+        add("Фейерверк", "Firework");
+        add("Звук крита", "Crit sound");
+        add("Полоска заряда удара", "Attack cooldown bar");
+        add("Сигнал о поломке", "Durability alert");
+        add("Координаты смерти", "Death coordinates");
+        add("Прицелы", "Crosshairs");
+        add("Свой: ЛКМ рисует, ПКМ стирает", "Own: LMB draws, RMB erases");
+        add("Скопировать выбранный", "Copy selected");
+        add("Очистить", "Clear");
+        add("Цвет и размер", "Color and size");
+        add("включён", "enabled");
+        add("выключен", "disabled");
+        add("Как в игре", "In-game view");
+        add("Палитра", "Color picker");
+        add("Готово", "Done");
+        add("Код цвета можно напечатать", "You can type the color code");
+        add("Тяните блоки мышкой. Колёсико над блоком меняет размер.", "Drag blocks with the mouse. Scroll over a block to resize.");
+        add("Инвентарь", "Inventory");
+        add("Ю", "S");
+        add("ЮЗ", "SW");
+        add("З", "W");
+        add("СЗ", "NW");
+        add("С", "N");
+        add("СВ", "NE");
+        add("В", "E");
+        add("ЮВ", "SE");
+        add("Цель", "Target");
+        add("ЛКМ", "LMB");
+        add("СКМ", "MMB");
+        add("ПКМ", "RMB");
+        add("/near: нажмите N", "/near: press N");
+        add("ждём ответ...", "waiting...");
+        add("сервер не прислал список", "no list from server");
+        add("Свои команды", "Commands");
+        add("Бинды: нажмите клавишу, затем выберите функцию или команду", "Binds: press a key, then pick a module or command");
+        add("← Меню", "← Menu");
+        add("Клавиша не выбрана", "No key selected");
+        add("Сначала выберите клавишу", "Pick a key first");
+        add("Нажмите сюда и напишите, например /spawn", "Click here and type, e.g. /spawn");
+        add("Сохранить", "Save");
+        add("Размер", "Size");
+        add("Скорость", "Speed");
+        add("Видимость", "Opacity");
+        add("Количество", "Amount");
+        add("Вариант", "Style");
+        add("только один", "only one");
+        add("выбирается в галерее прицелов", "picked in the crosshair gallery");
+        add("Слоты", "Slots");
+        add("Цвет  (T - тема, R - радуга, + - свой)", "Color  (T - theme, R - rainbow, + - own)");
+        add("Нажмите клавишу... (Delete - убрать)", "Press a key... (Delete - clear)");
+        add("нет", "none");
+        add("Сбросить", "Reset");
+        add("Бабл", "Bubble");
+        add("Клик", "Tap");
+        add("Неон", "Neon");
+        add("Монета", "Coin");
+        add("Лазер", "Laser");
+        add("Бас", "Bass");
+        add("Хрусталь", "Glassy");
+        add("Поп", "Pop");
+        add("Кибер", "Cyber");
+        add("Клинок", "Blade");
+        add("Металл", "Metal");
+        add("8-бит", "8-bit");
+        add("Капля", "Drop");
+        add("Хлыст", "Whip");
+        add("Гонг", "Gong");
+        add("[MinusVisual] Метка поставлена", "[MinusVisual] Waypoint set");
+        add("[MinusVisual] Координаты скопированы", "[MinusVisual] Coordinates copied");
+        add("§6Пора поесть", "§6Time to eat");
+        add("§eИнвентарь заполнен", "§eInventory is full");
+        add("§cВыброс заблокирован", "§cDrop blocked");
+        add("Язык меню", "Menu language");
+        add("Сбросить положение блоков на экране", "Reset HUD positions");
+        add("Меню открывается правым Shift", "Right Shift opens the menu");
+    }
+
+    private static void add(String ru, String en) {
+        EXACT.put(ru, en);
+    }
+
+    public static String t(String s) {
+        return Config.english ? en(s) : s;
+    }
+
+    public static String en(String s) {
+        String exact = EXACT.get(s);
+        if (exact != null) return exact;
+        if (s.startsWith("♪ ")) return "♪ " + en(s.substring(2));
+        for (String end : new String[]{": вкл", ": выкл"}) {
+            if (s.endsWith(end)) {
+                return en(s.substring(0, s.length() - end.length())) + (end.equals(": вкл") ? ": on" : ": off");
+            }
+        }
+        int bracket = s.indexOf(" [");
+        if (bracket > 0 && s.endsWith("]")) return en(s.substring(0, bracket)) + en(s.substring(bracket));
+        for (String[] part : PARTS) {
+            if (s.contains(part[0])) s = s.replace(part[0], part[1]);
+        }
+        return s;
+    }
+}

@@ -52,7 +52,7 @@ public final class Effects {
         while (RwVisual.markKey.wasPressed()) {
             if (client.player != null) {
                 Waypoint.create("");
-                client.player.sendMessage(Text.literal("[MinusVisual] Метка поставлена"), true);
+                client.player.sendMessage(Text.literal(Lang.t("[MinusVisual] Метка поставлена")), true);
             }
         }
         while (RwVisual.nearKey.wasPressed()) {
@@ -60,11 +60,12 @@ public final class Effects {
         }
         Near.tick(client);
         Clone.tick(client);
+        FreeLook.tick(client);
         while (RwVisual.copyKey.wasPressed()) {
             if (Module.COPY_COORDS.enabled && client.player != null) {
                 client.keyboard.setClipboard(client.player.getBlockX() + " " + client.player.getBlockY()
                         + " " + client.player.getBlockZ());
-                client.player.sendMessage(Text.literal("[MinusVisual] Координаты скопированы"), true);
+                client.player.sendMessage(Text.literal(Lang.t("[MinusVisual] Координаты скопированы")), true);
             }
         }
         updateGamma(client);
@@ -94,17 +95,17 @@ public final class Effects {
 
         boolean dead = player.isDead();
         if (Module.DEATH_COORDS.enabled && dead && !wasDead) {
-            player.sendMessage(Text.literal("[MinusVisual] Вы умерли: "
+            player.sendMessage(Text.literal(Lang.t("[MinusVisual] Вы умерли: ")
                     + player.getBlockX() + " " + player.getBlockY() + " " + player.getBlockZ()), false);
         }
         wasDead = dead;
 
         if (age++ % 200 == 0) {
             if (Module.FOOD_ALERT.enabled && player.getHungerManager().getFoodLevel() <= 6) {
-                player.sendMessage(Text.literal("§6Пора поесть"), true);
+                player.sendMessage(Text.literal(Lang.t("§6Пора поесть")), true);
             }
             if (Module.FULL_INV.enabled && player.getInventory().getEmptySlot() == -1) {
-                player.sendMessage(Text.literal("§eИнвентарь заполнен"), true);
+                player.sendMessage(Text.literal(Lang.t("§eИнвентарь заполнен")), true);
             }
         }
 
@@ -113,7 +114,7 @@ public final class Effects {
             for (EquipmentSlot slot : EquipmentSlot.values()) {
                 ItemStack stack = player.getEquippedStack(slot);
                 if (stack.isDamageable() && stack.getMaxDamage() - stack.getDamage() < stack.getMaxDamage() * 0.1) {
-                    player.sendMessage(Text.literal("§cСкоро сломается: " + stack.getName().getString()), true);
+                    player.sendMessage(Text.literal(Lang.t("§cСкоро сломается: ") + stack.getName().getString()), true);
                     alertCooldown = 100;
                     break;
                 }

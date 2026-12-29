@@ -10,6 +10,8 @@
     "TimeMixin",
     "FogMixin",
     "SoundMixin",
+    "CameraMixin",
+    "LookMixin",
     "DropMixin",
     "DropSlotMixin",
     "HandledScreenAccessor"

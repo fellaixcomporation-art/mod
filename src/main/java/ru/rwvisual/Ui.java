@@ -11,7 +11,7 @@ public final class Ui {
     private static final Style FONT = Style.EMPTY.withFont(Identifier.of("rwvisual", "ui"));
 
     public static Text text(String s) {
-        return Text.literal(s).setStyle(FONT);
+        return Text.literal(Lang.t(s)).setStyle(FONT);
     }
 
     public static int width(String s) {
@@ -19,6 +19,7 @@ public final class Ui {
     }
 
     public static String trim(String s, int max) {
+        s = Lang.t(s);
         while (!s.isEmpty() && width(s) > max) s = s.substring(0, s.length() - 1);
         return s;
     }
