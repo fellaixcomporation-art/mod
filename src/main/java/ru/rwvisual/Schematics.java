@@ -1,5 +1,6 @@
 package ru.rwvisual;
 
+import net.minecraft.block.Block;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
@@ -148,7 +149,7 @@ public final class Schematics {
                 machine(b, "brewing_stand");
                 b.set(2, 0, 2, "stone");
                 b.set(2, 0, 3, "lever[face=wall,facing=south]");
-                return b.done(id, "Авто-зельеварка",
+                return b.done(id, "Зельеварка (простая)",
                         "Верх: ингредиент. Бок: порошок и бутылки. Рычаг вкл - варит, выкл - забирает.");
             }
             case "furnace" -> {
@@ -371,6 +372,45 @@ public final class Schematics {
             worldKey = key;
         }
         return world;
+    }
+
+    private static List<String> progress = List.of();
+    private static long counted;
+
+    /** Сколько уже построено, каких блоков не хватает и сколько их у вас с собой. */
+    public static List<String> progress(MinecraftClient client) {
+        if (System.currentTimeMillis() - counted < 1000) return progress;
+        counted = System.currentTimeMillis();
+        Schematic s = inWorld();
+        if (s == null || client.world == null || client.player == null) return progress = List.of();
+        int done = 0;
+        int wrong = 0;
+        Map<Block, Integer> missing = new LinkedHashMap<>();
+        for (Cell c : s.cells()) {
+            BlockState there = client.world.getBlockState(origin.add(c.x(), c.y(), c.z()));
+            if (there.isOf(c.state().getBlock())) {
+                done++;
+                continue;
+            }
+            if (!there.isAir() && !there.isReplaceable()) wrong++;
+            missing.merge(c.state().getBlock(), 1, Integer::sum);
+        }
+        List<String> lines = new ArrayList<>();
+        int total = Math.max(1, s.cells().size());
+        lines.add("Построено: " + done * 100 / total + "% (" + done + "/" + s.cells().size() + ")");
+        if (wrong > 0) lines.add("Ошибок: " + wrong);
+        missing.entrySet().stream()
+                .sorted((a, b) -> b.getValue() - a.getValue())
+                .limit(5)
+                .forEach(e -> {
+                    int have = 0;
+                    for (int i = 0; i < client.player.getInventory().size(); i++) {
+                        var stack = client.player.getInventory().getStack(i);
+                        if (!stack.isEmpty() && stack.getItem() == e.getKey().asItem()) have += stack.getCount();
+                    }
+                    lines.add(e.getKey().getName().getString() + ": " + have + " / " + e.getValue());
+                });
+        return progress = lines;
     }
 
     /** Цвет блока для рисунка и голограммы. */

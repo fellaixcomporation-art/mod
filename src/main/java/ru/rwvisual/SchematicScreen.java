@@ -1,5 +1,12 @@
 package ru.rwvisual;
 
+import net.minecraft.block.BlockState;
+import net.minecraft.client.render.DiffuseLighting;
+import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.math.RotationAxis;
 import net.minecraft.block.Blocks;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -7,10 +14,8 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.text.Text;
-import org.joml.Matrix4f;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -97,46 +102,37 @@ public class SchematicScreen extends Screen {
         }
     }
 
-    /** Объёмный рисунок: у каждого куба видны крышка и две стенки. */
+    /** Объёмный рисунок постройки с обычными текстурами. */
     private void cubes(DrawContext ctx, Schematics.Schematic s, int px, int py, int pw, int ph) {
-        List<Schematics.Cell> list = new ArrayList<>();
-        int wide = view % 2 == 0 ? s.sx() : s.sz();
-        int deep = view % 2 == 0 ? s.sz() : s.sx();
+        int wide = s.sx();
+        int deep = s.sz();
+        // настоящие модели блоков, вид сбоку-сверху как у предметов в инвентаре
+        float a = Math.min(18f, Math.min((pw - 12f) / ((wide + deep) * 0.71f),
+                (ph - 12f) / ((wide + deep) * 0.36f + s.sy() * 0.87f)));
+        MatrixStack matrices = ctx.getMatrices();
+        ctx.draw();
+        ctx.enableScissor(px, py, px + pw, py + ph);
+        DiffuseLighting.enableGuiDepthLighting();
+        VertexConsumerProvider.Immediate consumers = client.getBufferBuilders().getEntityVertexConsumers();
+        matrices.push();
+        matrices.translate(px + pw / 2f, py + ph / 2f, 250f);
+        matrices.scale(a, -a, a);
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(30f));
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(225f + view * 90f));
+        matrices.translate(-s.sx() / 2f, -s.sy() / 2f, -s.sz() / 2f);
+        int drawn = 0;
         for (Schematics.Cell c : s.cells()) {
-            int x = c.x();
-            int z = c.z();
-            int nx = view == 1 ? s.sz() - 1 - z : view == 2 ? s.sx() - 1 - x : view == 3 ? z : x;
-            int nz = view == 1 ? x : view == 2 ? s.sz() - 1 - z : view == 3 ? s.sx() - 1 - x : z;
-            list.add(new Schematics.Cell(nx, c.y(), nz, c.state()));
+            BlockState state = c.state().isOf(Blocks.WATER) ? Blocks.BLUE_STAINED_GLASS.getDefaultState() : c.state();
+            matrices.push();
+            matrices.translate(c.x(), c.y(), c.z());
+            client.getBlockRenderManager().renderBlockAsEntity(state, matrices, consumers,
+                    LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV);
+            matrices.pop();
+            if (++drawn >= 4000) break;
         }
-        list.sort(Comparator.comparingInt((Schematics.Cell c) -> c.x() + c.y() + c.z()));
-        float a = Math.min((pw - 16f) / (wide + deep), (ph - 16f) / ((wide + deep) / 2f + s.sy()));
-        a = Math.min(a, 16f);
-        float ox = px + pw / 2f - (wide - deep) * a / 2f;
-        float oy = py + ph / 2f - ((wide + deep) * a / 2f + s.sy() * a) / 2f + s.sy() * a;
-        for (Schematics.Cell c : list) {
-            int color = Schematics.color(c.state());
-            float sx = ox + (c.x() - c.z()) * a;
-            float sy = oy + (c.x() + c.z()) * a / 2f - (c.y() + 1) * a;
-            face(ctx, sx, sy, a, a / 2, -a, a / 2, shade(color, 1.1f));
-            face(ctx, sx - a, sy + a / 2, a, a / 2, 0, a, shade(color, 0.8f));
-            face(ctx, sx, sy + a, a, -a / 2, 0, a, shade(color, 0.6f));
-        }
-    }
-
-    private static int shade(int color, float k) {
-        int r = Math.min(255, (int) (((color >> 16) & 255) * k));
-        int g = Math.min(255, (int) (((color >> 8) & 255) * k));
-        int b = Math.min(255, (int) ((color & 255) * k));
-        return 0xFF000000 | r << 16 | g << 8 | b;
-    }
-
-    /** Параллелограмм: растягиваем квадрат 1x1 по двум сторонам. */
-    private static void face(DrawContext ctx, float x, float y, float ax, float ay, float bx, float by, int color) {
-        ctx.getMatrices().push();
-        ctx.getMatrices().multiplyPositionMatrix(new Matrix4f().m00(ax).m01(ay).m10(bx).m11(by).m30(x).m31(y));
-        ctx.fill(0, 0, 1, 1, color);
-        ctx.getMatrices().pop();
+        consumers.draw();
+        matrices.pop();
+        ctx.disableScissor();
     }
 
     /** Вид сверху на один слой со значками блоков. */

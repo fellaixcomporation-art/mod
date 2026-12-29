@@ -31,6 +31,7 @@ public enum Module {
     HALO("Нимб (3 лицо)", Category.VISUAL, false),
     NEAR("Панель /near", Category.HUD, false, "50", "60", "100", "200", "Обычная"),
     NEAR_AUTO("Авто-обновление /near", Category.HUD, true, "15 с", "10 с", "30 с", "60 с"),
+    BUILD_HELPER("Помощник стройки", Category.HUD, true),
     STOPWATCH("Секундомер", Category.HUD, false),
     WAYPOINTS("Метки на экране", Category.VISUAL, true),
     WATER_VIEW("Видимость в воде", Category.VISUAL, false),

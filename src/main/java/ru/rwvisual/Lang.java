@@ -8,6 +8,8 @@ public final class Lang {
     private static final Map<String, String> EXACT = new HashMap<>();
     /** Куски строк, в которых есть числа или названия. */
     private static final String[][] PARTS = {
+            {"Построено: ", "Built: "},
+            {"Ошибок: ", "Mistakes: "},
             {"Слой: все", "Layer: all"},
             {"Слой: ", "Layer: "},
             {"[MinusVisual] Вы умерли: ", "[MinusVisual] You died: "},
@@ -34,6 +36,8 @@ public final class Lang {
     };
 
     static {
+        add("Помощник стройки", "Build helper");
+        add("Зельеварка (простая)", "Simple brewer");
         add("Схемы", "Schematics");
         add("Повернуть", "Rotate");
         add("Слои", "Layers");

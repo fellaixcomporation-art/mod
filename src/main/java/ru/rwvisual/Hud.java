@@ -189,6 +189,11 @@ public final class Hud {
             List<String> near = Near.lines();
             element(ctx, Module.NEAR, w - lastWidth(Module.NEAR) - 4, h * 0.3f, () -> card(ctx, Module.NEAR, near));
         }
+        if (Module.BUILD_HELPER.enabled && !Schematics.placed.isEmpty()) {
+            List<String> build = Schematics.progress(client);
+            element(ctx, Module.BUILD_HELPER, w - lastWidth(Module.BUILD_HELPER) - 4, h * 0.55f,
+                    () -> card(ctx, Module.BUILD_HELPER, build));
+        }
         if (Module.ARRAY_LIST.enabled) {
             element(ctx, Module.ARRAY_LIST, w - lastWidth(Module.ARRAY_LIST) - 2, 4, () -> arrayList(ctx));
         }

@@ -1,5 +1,7 @@
 package ru.rwvisual;
 
+import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.OverlayTexture;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -42,6 +44,7 @@ public final class WorldFx {
     private static Vec3d camUp;
     /** Прозрачность текущего эффекта из настроек. */
     private static float fade = 1f;
+    private static final List<Schematics.Cell> GHOSTS = new ArrayList<>();
 
     public static void jump(Vec3d pos) {
         if (Module.JUMP_CIRCLE.enabled) RINGS.add(new Point(pos.add(0, 0.03, 0), System.currentTimeMillis()));
@@ -123,6 +126,8 @@ public final class WorldFx {
         if (consumers instanceof VertexConsumerProvider.Immediate immediate) {
             immediate.draw(RenderLayer.getDebugQuads());
         }
+        // модели блоков рисуются после своих фигур: у них другие слои
+        ghosts(client, matrices, consumers);
     }
 
     private static void vertex(Vec3d p, int color) {
@@ -341,6 +346,20 @@ public final class WorldFx {
         return root.add(out.multiply(Math.cos(r) * length)).add(0, Math.sin(r) * length, 0);
     }
 
+    /** Уменьшенные настоящие блоки с обычными текстурами на местах, где их ещё нет. */
+    private static void ghosts(MinecraftClient client, MatrixStack matrices, VertexConsumerProvider consumers) {
+        for (Schematics.Cell c : GHOSTS) {
+            matrices.push();
+            matrices.translate(c.x() - cam.x + 0.14, c.y() - cam.y + 0.14, c.z() - cam.z + 0.14);
+            matrices.scale(0.72f, 0.72f, 0.72f);
+            client.getBlockRenderManager().renderBlockAsEntity(c.state(), matrices, consumers,
+                    LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV);
+            matrices.pop();
+        }
+        if (!GHOSTS.isEmpty() && consumers instanceof VertexConsumerProvider.Immediate immediate) immediate.draw();
+        GHOSTS.clear();
+    }
+
     /** Голограмма схемы: недостающие блоки цветом блока, неправильные красным. */
     private static void schematic(MinecraftClient client) {
         Schematics.Schematic s = Schematics.inWorld();
@@ -355,6 +374,10 @@ public final class WorldFx {
             var there = client.world.getBlockState(pos);
             if (there.isOf(c.state().getBlock())) continue;
             boolean wrong = !there.isAir() && !there.isReplaceable();
+            if (!wrong && c.state().getFluidState().isEmpty()) {
+                if (GHOSTS.size() < 1500) GHOSTS.add(new Schematics.Cell(pos.getX(), pos.getY(), pos.getZ(), c.state()));
+                continue;
+            }
             int color = Config.alpha(wrong ? 0xFF3030 : Schematics.color(c.state()), wrong ? 0.5f : 0.35f);
             double in = wrong ? -0.005 : 0.18;
             cube(min.add(in, in, in), 1 - in * 2, color);
