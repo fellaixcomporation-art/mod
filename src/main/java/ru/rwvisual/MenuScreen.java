@@ -14,10 +14,11 @@ public class MenuScreen extends Screen {
     private static final int H = 208;
     private static final int CARD_W = 198;
     private static final int CARD_H = 36;
-    private static final String[] TABS = {"Интерфейс", "Визуалы", "Утилиты", "Метки", "Бинды", "Настройки"};
+    private static final String[] TABS = {"Интерфейс", "Визуалы", "Утилиты", "Метки", "Бинды", "⚙", "Схемы"};
     private static final int MARKS = 3;
     private static final int BINDS = 4;
     private static final int SETTINGS = 5;
+    private static final int SCHEMES = 6;
 
     private static int tab;
     private String search = "";
@@ -81,7 +82,7 @@ public class MenuScreen extends Screen {
 
     private int tabX(int index) {
         int x = left() + 8;
-        for (int i = 0; i < index; i++) x += Ui.width(TABS[i]) + 12;
+        for (int i = 0; i < index; i++) x += Ui.width(TABS[i]) + 11;
         return x;
     }
 
@@ -104,7 +105,7 @@ public class MenuScreen extends Screen {
         ctx.getMatrices().translate(0f, slide * 30f, 0f);
         int x = left();
         int y = top();
-        Ui.center(ctx, "✦ MinusVisual 2.2", width / 2, y - 14, 0xFFFFFFFF);
+        Ui.center(ctx, "✦ MinusVisual 2.3", width / 2, y - 14, 0xFFFFFFFF);
         Ui.round(ctx, x - 1, y - 1, W + 2, H + 2, 13, Config.alpha(Config.accent(), 0.35f));
         Ui.round(ctx, x, y, W, H, 12, 0xF5100F18);
 
@@ -250,6 +251,10 @@ public class MenuScreen extends Screen {
         for (int i = 0; i < TABS.length; i++) {
             if (inside(mouseX, mouseY, tabX(i), y + 8, Ui.width(TABS[i]) + 10, 18)) {
                 // клавиатуре нужно всё окно, поэтому у вкладки свой экран
+                if (i == SCHEMES) {
+                    client.setScreen(new SchematicScreen(this));
+                    return true;
+                }
                 if (i == BINDS) {
                     client.setScreen(new BindScreen(this));
                     return true;

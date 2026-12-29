@@ -8,6 +8,8 @@ public final class Lang {
     private static final Map<String, String> EXACT = new HashMap<>();
     /** Куски строк, в которых есть числа или названия. */
     private static final String[][] PARTS = {
+            {"Слой: все", "Layer: all"},
+            {"Слой: ", "Layer: "},
             {"[MinusVisual] Вы умерли: ", "[MinusVisual] You died: "},
             {"Клавиша включения: ", "Toggle key: "},
             {"Выбрано: ", "Selected: "},
@@ -32,6 +34,34 @@ public final class Lang {
     };
 
     static {
+        add("Схемы", "Schematics");
+        add("Повернуть", "Rotate");
+        add("Слои", "Layers");
+        add("Поставить", "Place");
+        add("Убрать", "Remove");
+        add("все", "all");
+        add("Ваш файл", "Your file");
+        add("Файл не открылся", "Could not open the file");
+        add("Авто-зельеварка", "Auto brewer");
+        add("Авто-печь", "Auto furnace");
+        add("Ферма кактуса", "Cactus farm");
+        add("Ферма мобов и опыта", "Mob and XP farm");
+        add("Грядка 9x9", "9x9 crop field");
+        add("Ферма тростника", "Sugar cane farm");
+        add("Тыквы и арбузы", "Pumpkins and melons");
+        add("Стол зачарований 30", "Level 30 enchanting");
+        add("Стена склада", "Storage wall");
+        add("Убежище", "Shelter");
+        add("Верх: ингредиент. Бок: порошок и бутылки. Рычаг вкл - варит, выкл - забирает.", "Top: ingredient. Side: powder and bottles. Lever on brews, off collects.");
+        add("Верхний сундук: что плавить. Боковой: топливо. Нижний: готовое.", "Top chest: input. Side: fuel. Bottom: output.");
+        add("Кактус растёт, ломается о забор, вода несёт его в воронку.", "Cactus grows, breaks on the fence, water carries it to the hopper.");
+        add("Стройте в воздухе. Мобы падают с 1 HP, бейте через щель над сундуком.", "Build in the sky. Mobs land with 1 HP, hit them through the gap.");
+        add("Один источник воды в центре поливает всё поле.", "One water source in the middle hydrates the field.");
+        add("Ломайте верхние блоки, нижний вырастет заново.", "Break the upper blocks, the bottom one regrows.");
+        add("Плоды растут на крайних грядках из земли.", "Fruit grows on the outer dirt rows.");
+        add("15 полок дают максимальный уровень.", "15 shelves give the maximum level.");
+        add("12 двойных сундуков. Подпишите их рамками.", "12 double chests. Label them with item frames.");
+        add("Дом 7x7 с кроватью, печью, верстаком и сундуком.", "A 7x7 house with bed, furnace, table and chest.");
         add("Вкл", "On");
         add("Выкл", "Off");
         add("вкл", "on");

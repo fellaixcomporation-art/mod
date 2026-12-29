@@ -118,6 +118,7 @@ public final class WorldFx {
         if (Module.BLOCK_OVERLAY.enabled) block(client);
         if (Module.PREDICT.enabled) pearl(client, player, tickDelta);
         if (Module.WAYPOINTS.enabled) marks();
+        schematic(client);
 
         if (consumers instanceof VertexConsumerProvider.Immediate immediate) {
             immediate.draw(RenderLayer.getDebugQuads());
@@ -338,6 +339,40 @@ public final class WorldFx {
     private static Vec3d feather(Vec3d root, Vec3d out, double degrees, double length) {
         double r = Math.toRadians(degrees);
         return root.add(out.multiply(Math.cos(r) * length)).add(0, Math.sin(r) * length, 0);
+    }
+
+    /** Голограмма схемы: недостающие блоки цветом блока, неправильные красным. */
+    private static void schematic(MinecraftClient client) {
+        Schematics.Schematic s = Schematics.inWorld();
+        if (s == null) return;
+        fade = 1f;
+        int drawn = 0;
+        for (Schematics.Cell c : s.cells()) {
+            if (Schematics.layer >= 0 && c.y() != Schematics.layer) continue;
+            BlockPos pos = Schematics.origin.add(c.x(), c.y(), c.z());
+            Vec3d min = new Vec3d(pos.getX(), pos.getY(), pos.getZ());
+            if (min.squaredDistanceTo(cam) > 48 * 48) continue;
+            var there = client.world.getBlockState(pos);
+            if (there.isOf(c.state().getBlock())) continue;
+            boolean wrong = !there.isAir() && !there.isReplaceable();
+            int color = Config.alpha(wrong ? 0xFF3030 : Schematics.color(c.state()), wrong ? 0.5f : 0.35f);
+            double in = wrong ? -0.005 : 0.18;
+            cube(min.add(in, in, in), 1 - in * 2, color);
+            if (++drawn >= 3000) break;
+        }
+    }
+
+    private static void cube(Vec3d p, double size, int color) {
+        Vec3d x = new Vec3d(size, 0, 0);
+        Vec3d y = new Vec3d(0, size, 0);
+        Vec3d z = new Vec3d(0, 0, size);
+        Vec3d far = p.add(size, size, size);
+        quad(p, p.add(x), p.add(x).add(z), p.add(z), color, color, color, color);
+        quad(p, p.add(x), p.add(x).add(y), p.add(y), color, color, color, color);
+        quad(p, p.add(z), p.add(z).add(y), p.add(y), color, color, color, color);
+        quad(far, far.subtract(x), far.subtract(x).subtract(z), far.subtract(z), color, color, color, color);
+        quad(far, far.subtract(x), far.subtract(x).subtract(y), far.subtract(y), color, color, color, color);
+        quad(far, far.subtract(z), far.subtract(z).subtract(y), far.subtract(y), color, color, color, color);
     }
 
     private static void targetRing(Vec3d feet, double width, double height, long now) {

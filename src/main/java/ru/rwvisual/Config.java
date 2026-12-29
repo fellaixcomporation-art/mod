@@ -49,6 +49,11 @@ public final class Config {
             if (json.has("color")) color = Math.max(-1, Math.min(COLORS.length - 1, json.get("color").getAsInt()));
             if (json.has("themeRgb")) themeRgb = json.get("themeRgb").getAsInt();
             if (json.has("english")) english = json.get("english").getAsBoolean();
+            if (json.has("schematic")) Schematics.placed = json.get("schematic").getAsString();
+            if (json.has("schematicAt")) {
+                Schematics.origin = net.minecraft.util.math.BlockPos.fromLong(json.get("schematicAt").getAsLong());
+            }
+            if (json.has("schematicTurn")) Schematics.rotation = Math.floorMod(json.get("schematicTurn").getAsInt(), 4);
             if (json.has("commands")) {
                 COMMANDS.clear();
                 for (var entry : json.getAsJsonObject("commands").entrySet()) {
@@ -90,6 +95,9 @@ public final class Config {
         json.addProperty("color", color);
         json.addProperty("themeRgb", themeRgb);
         json.addProperty("english", english);
+        json.addProperty("schematic", Schematics.placed);
+        json.addProperty("schematicAt", Schematics.origin.asLong());
+        json.addProperty("schematicTurn", Schematics.rotation);
         for (Module m : Module.values()) {
             json.addProperty(m.name(), m.enabled);
             json.addProperty(m.name() + ".rgb", m.rgb);
