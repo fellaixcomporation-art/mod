@@ -2,6 +2,7 @@ package ru.rwvisual;
 
 /** Все функции клиента. options - варианты настройки (если есть). */
 public enum Module {
+    MAIN_MENU("Своё главное меню", Category.HUD, true),
     HOTBAR("Хотбар клиента", Category.HUD, true, "Стекло", "Карточки", "Минимал"),
     WATERMARK("Ватермарка", Category.HUD, true),
     FPS("Счётчик FPS", Category.HUD, true),

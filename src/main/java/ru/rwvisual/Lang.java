@@ -8,6 +8,8 @@ public final class Lang {
     private static final Map<String, String> EXACT = new HashMap<>();
     /** Куски строк, в которых есть числа или названия. */
     private static final String[][] PARTS = {
+            {"Вы играете как ", "Playing as "},
+            {"Из лаунчера: ", "Launcher: "},
             {"Стрелы: ", "Arrows: "},
             {"Свободно слотов: ", "Free slots: "},
             {"Свет: ", "Light: "},
@@ -41,6 +43,42 @@ public final class Lang {
     };
 
     static {
+        add("Своё главное меню", "Custom main menu");
+        add("Одиночная игра", "Singleplayer");
+        add("Сетевая игра", "Multiplayer");
+        add("Моды", "Mods");
+        add("Настройки игры", "Game options");
+        add("Выйти из игры", "Quit game");
+        add("Аккаунты", "Accounts");
+        add("Скины", "Skins");
+        add("Классическое меню", "Classic menu");
+        add("Не удалось открыть список модов", "Could not open the mod list");
+        add("Новый ник (латиницей)", "New nickname");
+        add("Создать", "Create");
+        add("Только для серверов без лицензии. Колёсико листает.", "Offline-mode servers only. Scroll to page.");
+        add("Скин видите только вы", "Only you see this skin");
+        add("не 64x64", "not 64x64");
+        add("Руки: тонкие", "Arms: slim");
+        add("Руки: обычные", "Arms: classic");
+        add("Обычный скин", "Default skin");
+        add("Колёсико - дальше", "Scroll for more");
+        add("Ниндзя", "Ninja");
+        add("Рыцарь", "Knight");
+        add("Космонавт", "Astronaut");
+        add("Худи", "Hoodie");
+        add("Киберпанк", "Cyberpunk");
+        add("Огненный маг", "Fire mage");
+        add("Ледяной маг", "Ice mage");
+        add("Пират", "Pirate");
+        add("Зомби", "Zombie");
+        add("Робот", "Robot");
+        add("Самурай", "Samurai");
+        add("Лесник", "Ranger");
+        add("Повар", "Chef");
+        add("Панда", "Panda");
+        add("Лис", "Fox");
+        add("Скелет", "Skeleton");
+        add("Костюм", "Suit");
         add("Хотбар клиента", "Client hotbar");
         add("Карточки", "Cards");
         add("Минимал", "Minimal");

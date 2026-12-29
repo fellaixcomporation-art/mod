@@ -1,5 +1,6 @@
 package ru.rwvisual;
 
+import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.text.Text;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -77,6 +78,17 @@ public class RwVisual implements ClientModInitializer {
             if (overlay || !Module.CHAT_TIME.enabled) return message;
             String time = java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
             return Text.literal("§7[" + time + "] §r").append(message);
+        });
+
+        // выбранный ник возвращаем один раз после запуска, ванильное меню подменяем своим
+        boolean[] applied = {false};
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.currentScreen == null || client.currentScreen.getClass() != TitleScreen.class) return;
+            if (!applied[0]) {
+                applied[0] = true;
+                if (Accounts.valid(Accounts.current)) Accounts.use(Accounts.current);
+            }
+            if (Module.MAIN_MENU.enabled) client.setScreen(new MainMenuScreen());
         });
 
         // клон не настоящий: удар по нему не уходит на сервер, но эффекты показываются

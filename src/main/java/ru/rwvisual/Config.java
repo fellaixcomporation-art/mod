@@ -54,6 +54,15 @@ public final class Config {
                 Schematics.origin = net.minecraft.util.math.BlockPos.fromLong(json.get("schematicAt").getAsLong());
             }
             if (json.has("schematicTurn")) Schematics.rotation = Math.floorMod(json.get("schematicTurn").getAsInt(), 4);
+            if (json.has("skin")) Skins.selected = json.get("skin").getAsString();
+            if (json.has("skinSlim")) Skins.slim = json.get("skinSlim").getAsBoolean();
+            if (json.has("account")) Accounts.current = json.get("account").getAsString();
+            if (json.has("accounts")) {
+                Accounts.ALL.clear();
+                for (com.google.gson.JsonElement element : json.getAsJsonArray("accounts")) {
+                    Accounts.ALL.add(element.getAsString());
+                }
+            }
             if (json.has("commands")) {
                 COMMANDS.clear();
                 for (var entry : json.getAsJsonObject("commands").entrySet()) {
@@ -96,6 +105,10 @@ public final class Config {
         json.addProperty("color", color);
         json.addProperty("themeRgb", themeRgb);
         json.addProperty("english", english);
+        json.addProperty("skin", Skins.selected);
+        json.addProperty("skinSlim", Skins.slim);
+        json.addProperty("account", Accounts.current);
+        json.add("accounts", new Gson().toJsonTree(Accounts.ALL));
         json.addProperty("schematic", Schematics.placed);
         json.addProperty("schematicAt", Schematics.origin.asLong());
         json.addProperty("schematicTurn", Schematics.rotation);
