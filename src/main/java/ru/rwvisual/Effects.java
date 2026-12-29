@@ -21,6 +21,7 @@ public final class Effects {
     private static boolean sprintForced;
     private static int alertCooldown;
     private static int age;
+    private static int played;
     private static long lastCommand;
     private static final java.util.Set<Integer> HELD = new java.util.HashSet<>();
 
@@ -94,6 +95,12 @@ public final class Effects {
         wasOnGround = onGround;
 
         boolean dead = player.isDead();
+        if (Module.DEATH_MARK.enabled && dead && !wasDead) {
+            Waypoint.create(Lang.t("Смерть"));
+        }
+        if (Module.BREAK_REMINDER.enabled && ++played % 72000 == 0) {
+            player.sendMessage(Text.literal(Lang.t("§bВы играете уже час, сделайте перерыв")), false);
+        }
         if (Module.DEATH_COORDS.enabled && dead && !wasDead) {
             player.sendMessage(Text.literal(Lang.t("[MinusVisual] Вы умерли: ")
                     + player.getBlockX() + " " + player.getBlockY() + " " + player.getBlockZ()), false);
@@ -106,6 +113,16 @@ public final class Effects {
             }
             if (Module.FULL_INV.enabled && player.getInventory().getEmptySlot() == -1) {
                 player.sendMessage(Text.literal(Lang.t("§eИнвентарь заполнен")), true);
+            }
+        }
+
+        if (Module.EFFECT_ALERT.enabled) {
+            for (var effect : player.getStatusEffects()) {
+                // ровно за пять секунд до конца, поэтому сообщение одно
+                if (!effect.isInfinite() && effect.getDuration() == 100) {
+                    player.sendMessage(Text.literal(Lang.t("§eЗаканчивается зелье: ")
+                            + effect.getEffectType().value().getName().getString()), true);
+                }
             }
         }
 

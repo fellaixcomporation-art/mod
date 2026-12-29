@@ -1,5 +1,7 @@
 package ru.rwvisual;
 
+import net.minecraft.util.math.Direction;
+import net.minecraft.world.LightType;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
@@ -34,6 +36,8 @@ public final class WorldFx {
     private static final List<Point> RINGS = new ArrayList<>();
     private static final List<Point> HITS = new ArrayList<>();
     private static final List<Point> BEAMS = new ArrayList<>();
+    private static final List<Point> BOLTS = new ArrayList<>();
+    private static final List<Point> STEPS = new ArrayList<>();
     private static final List<Spark> SPARKS = new ArrayList<>();
     private static final List<Vec3d> FLIES = new ArrayList<>();
 
@@ -44,6 +48,8 @@ public final class WorldFx {
     private static Vec3d camUp;
     /** Прозрачность текущего эффекта из настроек. */
     private static float fade = 1f;
+    private static boolean left;
+    private static final java.util.Map<Long, Double> sides = new java.util.HashMap<>();
     private static final List<Schematics.Cell> GHOSTS = new ArrayList<>();
 
     public static void jump(Vec3d pos) {
@@ -67,6 +73,7 @@ public final class WorldFx {
 
     public static void kill(Vec3d pos) {
         if (Module.KILL_EFFECT.enabled) BEAMS.add(new Point(pos, System.currentTimeMillis()));
+        if (Module.LIGHTNING.enabled) BOLTS.add(new Point(pos, System.currentTimeMillis()));
     }
 
     public static void clear() {
@@ -74,6 +81,8 @@ public final class WorldFx {
         RINGS.clear();
         HITS.clear();
         BEAMS.clear();
+        BOLTS.clear();
+        STEPS.clear();
         SPARKS.clear();
         FLIES.clear();
     }
@@ -105,6 +114,11 @@ public final class WorldFx {
         sparks(now);
         beams(now);
         ambient(feet, now);
+        orbit(feet, now);
+        aura(feet, now);
+        footprints(player, feet, now);
+        bolts(now);
+        if (Module.LIGHT_OVERLAY.enabled) spawnSpots(client, player);
         if (!firstPerson) {
             head(feet, player.getHeight());
             wings(feet, player.bodyYaw, now);
@@ -114,6 +128,8 @@ public final class WorldFx {
             Vec3d at = Clone.get().getLerpedPos(tickDelta);
             head(at, Clone.get().getHeight());
             wings(at, Clone.get().bodyYaw, now);
+            orbit(at, now);
+            aura(at, now);
         }
         if (client.targetedEntity instanceof LivingEntity target && Module.TARGET_RING.enabled) {
             targetRing(target.getLerpedPos(tickDelta), target.getWidth(), target.getHeight(), now);
@@ -344,6 +360,115 @@ public final class WorldFx {
     private static Vec3d feather(Vec3d root, Vec3d out, double degrees, double length) {
         double r = Math.toRadians(degrees);
         return root.add(out.multiply(Math.cos(r) * length)).add(0, Math.sin(r) * length, 0);
+    }
+
+    /** Отпечатки по очереди левой и правой ноги, постепенно гаснут. */
+    private static void footprints(ClientPlayerEntity player, Vec3d feet, long now) {
+        Module m = Module.FOOTPRINTS;
+        if (!m.enabled) {
+            STEPS.clear();
+            return;
+        }
+        long life = (long) (3000 * m.amount / m.speed);
+        STEPS.removeIf(p -> now - p.time() > life);
+        Point last = STEPS.isEmpty() ? null : STEPS.get(STEPS.size() - 1);
+        if (player.isOnGround() && (last == null || last.pos().squaredDistanceTo(feet) > 0.5)) {
+            STEPS.add(new Point(feet, now));
+            left = !left;
+            sides.put(now, left ? 0.14 : -0.14);
+        }
+        sides.keySet().removeIf(t -> now - t > life);
+        fade = m.alpha;
+        double angle = Math.toRadians(player.bodyYaw);
+        Vec3d right = new Vec3d(-Math.cos(angle), 0, -Math.sin(angle));
+        for (Point p : STEPS) {
+            float t = (now - p.time()) / (float) life;
+            Vec3d at = p.pos().add(right.multiply(sides.getOrDefault(p.time(), 0.0))).add(0, 0.02, 0);
+            ring(at, 0.11 * m.size, 0.11 * m.size, Config.of(m), 0.9f * (1f - t));
+        }
+    }
+
+    /** Ломаная молния над местом убийства, живёт полсекунды. */
+    private static void bolts(long now) {
+        Module m = Module.LIGHTNING;
+        long life = (long) (500 / m.speed);
+        BOLTS.removeIf(p -> now - p.time() > life);
+        fade = m.alpha;
+        for (Point p : BOLTS) {
+            float t = (now - p.time()) / (float) life;
+            // форма не меняется между кадрами, потому что зависит от времени удара
+            java.util.Random random = new java.util.Random(p.time());
+            int color = Config.alpha(Config.of(m), 1f - t);
+            Vec3d side = camRight.multiply(0.05 * m.size);
+            Vec3d from = p.pos();
+            for (int i = 1; i <= 10; i++) {
+                Vec3d to = p.pos().add((random.nextDouble() - 0.5) * 0.9, i * 0.8, (random.nextDouble() - 0.5) * 0.9);
+                quad(from.subtract(side), from.add(side), to.add(side), to.subtract(side), color, color, color, color);
+                from = to;
+            }
+        }
+    }
+
+    private static void orbit(Vec3d feet, long now) {
+        Module m = Module.ORBIT;
+        if (!m.enabled) return;
+        fade = m.alpha;
+        int count = Math.max(1, (int) (4 * m.amount));
+        for (int i = 0; i < count; i++) {
+            double angle = now / 1000.0 * 1.8 * m.speed + Math.PI * 2 * i / count;
+            Vec3d p = around(feet.add(0, 0.9 + 0.25 * Math.sin(angle * 2), 0), 0.9, angle);
+            glow(p, 0.07 * m.size, Config.of(m), 0.95f);
+        }
+    }
+
+    /** Вращающиеся дуги на земле вокруг ног. */
+    private static void aura(Vec3d feet, long now) {
+        Module m = Module.AURA;
+        if (!m.enabled) return;
+        fade = m.alpha;
+        Vec3d center = feet.add(0, 0.03, 0);
+        double turn = now / 1000.0 * 1.5 * m.speed;
+        double radius = 0.75 * m.size;
+        int bright = Config.alpha(Config.of(m), 0.85f);
+        int clear = Config.alpha(Config.of(m), 0f);
+        for (int arc = 0; arc < 3; arc++) {
+            double start = turn + Math.PI * 2 * arc / 3;
+            for (int i = 0; i < 14; i++) {
+                double a = start + i * 0.1;
+                double b = a + 0.1;
+                quad(around(center, radius, a), around(center, radius, b),
+                        around(center, radius + 0.18, b), around(center, radius + 0.18, a),
+                        bright, bright, clear, clear);
+            }
+        }
+    }
+
+    /** Крестики на блоках, где темно и могут появиться мобы. Сквозь стены не видны. */
+    private static void spawnSpots(MinecraftClient client, ClientPlayerEntity player) {
+        Module m = Module.LIGHT_OVERLAY;
+        fade = m.alpha;
+        int color = Config.alpha(0xFF3030, 0.75f);
+        BlockPos center = player.getBlockPos();
+        int radius = Math.max(4, Math.min(16, (int) (9 * m.amount)));
+        BlockPos.Mutable pos = new BlockPos.Mutable();
+        BlockPos.Mutable below = new BlockPos.Mutable();
+        for (int x = -radius; x <= radius; x++) {
+            for (int z = -radius; z <= radius; z++) {
+                for (int y = -3; y <= 2; y++) {
+                    pos.set(center.getX() + x, center.getY() + y, center.getZ() + z);
+                    below.set(pos.getX(), pos.getY() - 1, pos.getZ());
+                    if (!client.world.getBlockState(pos).isAir()
+                            || !client.world.getBlockState(below).isSideSolidFullSquare(client.world, below, Direction.UP)
+                            || client.world.getLightLevel(LightType.BLOCK, pos) > 0) continue;
+                    Vec3d p = new Vec3d(pos.getX(), pos.getY() + 0.02, pos.getZ());
+                    double w = 0.04 * m.size;
+                    quad(p.add(0.2, 0, 0.2), p.add(0.2 + w, 0, 0.2), p.add(0.8, 0, 0.8), p.add(0.8 - w, 0, 0.8),
+                            color, color, color, color);
+                    quad(p.add(0.8 - w, 0, 0.2), p.add(0.8, 0, 0.2), p.add(0.2 + w, 0, 0.8), p.add(0.2, 0, 0.8),
+                            color, color, color, color);
+                }
+            }
+        }
     }
 
     /** Уменьшенные настоящие блоки с обычными текстурами на местах, где их ещё нет. */

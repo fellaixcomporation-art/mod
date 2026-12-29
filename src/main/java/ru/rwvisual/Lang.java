@@ -8,6 +8,9 @@ public final class Lang {
     private static final Map<String, String> EXACT = new HashMap<>();
     /** Куски строк, в которых есть числа или названия. */
     private static final String[][] PARTS = {
+            {"Свет: ", "Light: "},
+            {"День: ", "Day: "},
+            {"§eЗаканчивается зелье: ", "§ePotion ending: "},
             {"Построено: ", "Built: "},
             {"Ошибок: ", "Mistakes: "},
             {"Слой: все", "Layer: all"},
@@ -36,6 +39,20 @@ public final class Lang {
     };
 
     static {
+        add("Светящиеся следы", "Glowing footprints");
+        add("Молния при убийстве", "Kill lightning");
+        add("Метка на месте смерти", "Death waypoint");
+        add("Напоминание отдохнуть", "Break reminder");
+        add("Смерть", "Death");
+        add("§bВы играете уже час, сделайте перерыв", "§bAn hour of play, take a break");
+        add("Орбита кристаллов", "Orbiting crystals");
+        add("Аура под ногами", "Feet aura");
+        add("Свечение хотбара", "Hotbar glow");
+        add("Киношные полосы", "Cinematic bars");
+        add("Где спавнятся мобы", "Mob spawn spots");
+        add("Время в чате", "Chat timestamps");
+        add("Конец зелья", "Potion ending alert");
+        add("Свет и день", "Light and day");
         add("Помощник стройки", "Build helper");
         add("Зельеварка (простая)", "Simple brewer");
         add("Схемы", "Schematics");

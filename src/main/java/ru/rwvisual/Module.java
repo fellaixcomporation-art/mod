@@ -27,11 +27,18 @@ public enum Module {
     CLONE("Клон игрока", Category.VISUAL, false),
     FREE_LOOK("Фрилук (Левый Alt)", Category.VISUAL, false),
     WINGS("Крылья (3 лицо)", Category.VISUAL, false),
+    ORBIT("Орбита кристаллов", Category.VISUAL, false),
+    AURA("Аура под ногами", Category.VISUAL, false),
+    HOTBAR_GLOW("Свечение хотбара", Category.VISUAL, false),
+    CINEMA("Киношные полосы", Category.VISUAL, false),
+    FOOTPRINTS("Светящиеся следы", Category.VISUAL, false),
+    LIGHTNING("Молния при убийстве", Category.VISUAL, false),
     LOW_HP("Красные края при низком HP", Category.VISUAL, true),
     HALO("Нимб (3 лицо)", Category.VISUAL, false),
     NEAR("Панель /near", Category.HUD, false, "50", "60", "100", "200", "Обычная"),
     NEAR_AUTO("Авто-обновление /near", Category.HUD, true, "15 с", "10 с", "30 с", "60 с"),
     BUILD_HELPER("Помощник стройки", Category.HUD, true),
+    LIGHT_INFO("Свет и день", Category.HUD, false),
     STOPWATCH("Секундомер", Category.HUD, false),
     WAYPOINTS("Метки на экране", Category.VISUAL, true),
     WATER_VIEW("Видимость в воде", Category.VISUAL, false),
@@ -56,6 +63,11 @@ public enum Module {
     NO_HURT_CAM("Без тряски камеры", Category.VISUAL, true),
 
     PREDICT("Траектория перла", Category.UTIL, false),
+    LIGHT_OVERLAY("Где спавнятся мобы", Category.UTIL, false),
+    CHAT_TIME("Время в чате", Category.UTIL, false),
+    EFFECT_ALERT("Конец зелья", Category.UTIL, false),
+    DEATH_MARK("Метка на месте смерти", Category.UTIL, false),
+    BREAK_REMINDER("Напоминание отдохнуть", Category.UTIL, false),
     DROP_LOCK("Защита от выброса", Category.UTIL, false, "С вещами", "Только слоты"),
     FOOD_ALERT("Напоминание о еде", Category.UTIL, false),
     FULL_INV("Инвентарь заполнен", Category.UTIL, false),
@@ -111,7 +123,7 @@ public enum Module {
     public Module owner() {
         return switch (this) {
             case FPS, PING, CLOCK -> WATERMARK;
-            case BIOME, MEMORY, HAND_ITEM, SESSION, STOPWATCH -> SPEED;
+            case BIOME, MEMORY, HAND_ITEM, SESSION, STOPWATCH, LIGHT_INFO -> SPEED;
             default -> this;
         };
     }

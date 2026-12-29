@@ -1,5 +1,6 @@
 package ru.rwvisual;
 
+import net.minecraft.world.LightType;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ChatScreen;
@@ -168,6 +169,21 @@ public final class Hud {
         int w = ctx.getScaledWindowWidth();
         int h = ctx.getScaledWindowHeight();
 
+        if (Module.CINEMA.enabled) {
+            Module m = Module.CINEMA;
+            int bar = (int) (h * 0.08f * m.size);
+            int black = Config.alpha(0, m.alpha);
+            ctx.fill(0, 0, w, bar, black);
+            ctx.fill(0, h - bar, w, h, black);
+        }
+        if (Module.HOTBAR_GLOW.enabled) {
+            Module m = Module.HOTBAR_GLOW;
+            float pulse = 0.65f + 0.35f * (float) Math.sin(System.currentTimeMillis() / 400.0 * m.speed);
+            for (int i = 0; i < 4; i++) {
+                outline(ctx, w / 2 - 92 - i, h - 23 - i, w / 2 + 92 + i, h + i,
+                        Config.alpha(Config.of(m), m.alpha * pulse * (1f - i * 0.24f)));
+            }
+        }
         List<String> mark = markLines(client, player);
         if (!mark.isEmpty()) element(ctx, Module.WATERMARK, 4, 4, () -> card(ctx, Module.WATERMARK, mark));
 
@@ -252,6 +268,10 @@ public final class Hud {
         if (Module.HAND_ITEM.enabled && !player.getMainHandStack().isEmpty()) {
             ItemStack held = player.getMainHandStack();
             lines.add(held.getName().getString() + " x" + held.getCount());
+        }
+        if (Module.LIGHT_INFO.enabled) {
+            lines.add("Свет: " + client.world.getLightLevel(LightType.BLOCK, player.getBlockPos()));
+            lines.add("День: " + (client.world.getTimeOfDay() / 24000 + 1));
         }
         if (Module.STOPWATCH.enabled) {
             if (stopwatch == 0) stopwatch = System.currentTimeMillis();

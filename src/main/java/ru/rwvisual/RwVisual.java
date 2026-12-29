@@ -1,5 +1,6 @@
 package ru.rwvisual;
 
+import net.minecraft.text.Text;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -71,6 +72,12 @@ public class RwVisual implements ClientModInitializer {
 
         freeLookKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "Фрилук (держать)", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, "MinusVisual"));
+
+        ClientReceiveMessageEvents.MODIFY_GAME.register((message, overlay) -> {
+            if (overlay || !Module.CHAT_TIME.enabled) return message;
+            String time = java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
+            return Text.literal("§7[" + time + "] §r").append(message);
+        });
 
         // клон не настоящий: удар по нему не уходит на сервер, но эффекты показываются
         UseEntityCallback.EVENT.register((player, world, hand, entity, hit) ->
