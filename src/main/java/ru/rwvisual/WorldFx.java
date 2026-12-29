@@ -109,19 +109,31 @@ public final class WorldFx {
         Vec3d feet = player.getLerpedPos(tickDelta);
         long now = System.currentTimeMillis();
 
-        trail(feet, now, firstPerson);
+        // когда вы сами в невидимости, украшения на вас не рисуются
+        boolean hidden = player.isInvisible();
+        if (hidden) {
+            TRAIL.clear();
+            STEPS.clear();
+            RINGS.clear();
+        }
         rings(now);
         sparks(now);
         beams(now);
-        ambient(feet, now);
-        orbit(feet, now);
-        aura(feet, now);
-        footprints(player, feet, now);
         bolts(now);
+        ambient(feet, now);
+        meteors(feet, now);
         if (Module.LIGHT_OVERLAY.enabled) spawnSpots(client, player);
-        if (!firstPerson) {
-            head(feet, player.getHeight());
-            wings(feet, player.bodyYaw, now);
+        if (!hidden) {
+            trail(feet, now, firstPerson);
+            orbit(feet, now);
+            aura(feet, now);
+            helix(feet, now);
+            gyro(feet, now);
+            footprints(player, feet, now);
+            if (!firstPerson) {
+                head(feet, player.getHeight());
+                wings(feet, player.bodyYaw, now);
+            }
         }
         // на клоне украшения видно и от первого лица
         if (Clone.get() != null) {
@@ -130,8 +142,11 @@ public final class WorldFx {
             wings(at, Clone.get().bodyYaw, now);
             orbit(at, now);
             aura(at, now);
+            helix(at, now);
+            gyro(at, now);
         }
-        if (client.targetedEntity instanceof LivingEntity target && Module.TARGET_RING.enabled) {
+        LivingEntity target = Seen.target(client);
+        if (target != null && Module.TARGET_RING.enabled) {
             targetRing(target.getLerpedPos(tickDelta), target.getWidth(), target.getHeight(), now);
         }
         if (Module.BLOCK_OVERLAY.enabled) block(client);
@@ -406,6 +421,69 @@ public final class WorldFx {
                 quad(from.subtract(side), from.add(side), to.add(side), to.subtract(side), color, color, color, color);
                 from = to;
             }
+        }
+    }
+
+    /** Две светящиеся нити, которые поднимаются по спирали. */
+    private static void helix(Vec3d feet, long now) {
+        Module m = Module.HELIX;
+        if (!m.enabled) return;
+        fade = m.alpha;
+        double time = now / 1000.0 * m.speed;
+        for (int strand = 0; strand < 2; strand++) {
+            for (int i = 0; i < 28; i++) {
+                double part = (i / 28.0 + time * 0.25) % 1.0;
+                double angle = part * Math.PI * 4 + Math.PI * strand + time;
+                Vec3d p = around(feet.add(0, part * 2.0, 0), 0.65, angle);
+                glow(p, 0.028 * m.size, Config.of(m), (float) Math.sin(part * Math.PI));
+            }
+        }
+    }
+
+    /** Два наклонённых кольца крутятся вокруг пояса. */
+    private static void gyro(Vec3d feet, long now) {
+        Module m = Module.GYRO;
+        if (!m.enabled) return;
+        fade = m.alpha;
+        Vec3d center = feet.add(0, 0.95, 0);
+        double time = now / 1000.0 * 1.6 * m.speed;
+        double radius = 0.8 * m.size;
+        int color = Config.alpha(Config.of(m), 0.85f);
+        for (int ring = 0; ring < 2; ring++) {
+            double turn = time * (ring == 0 ? 1 : -1.3) + ring * 1.5;
+            Vec3d u = new Vec3d(Math.cos(turn), 0, Math.sin(turn));
+            Vec3d v = new Vec3d(-Math.sin(turn) * 0.7, 0.71 * (ring == 0 ? 1 : -1), Math.cos(turn) * 0.7);
+            Vec3d thick = new Vec3d(0, 0.03, 0);
+            for (int i = 0; i < 40; i++) {
+                double a = Math.PI * 2 * i / 40;
+                double b = Math.PI * 2 * (i + 1) / 40;
+                Vec3d p = center.add(u.multiply(Math.cos(a) * radius)).add(v.multiply(Math.sin(a) * radius));
+                Vec3d q = center.add(u.multiply(Math.cos(b) * radius)).add(v.multiply(Math.sin(b) * radius));
+                quad(p.add(thick), q.add(thick), q.subtract(thick), p.subtract(thick), color, color, color, color);
+            }
+        }
+    }
+
+    /** Падающие звёзды высоко над головой. Под крышей их не видно. */
+    private static void meteors(Vec3d feet, long now) {
+        Module m = Module.METEORS;
+        if (!m.enabled) return;
+        fade = m.alpha;
+        int count = Math.max(1, (int) (8 * m.amount));
+        for (int i = 0; i < count; i++) {
+            long period = 2500 + i * 317L;
+            double time = now * m.speed + i * 911.0;
+            double part = (time % period) / period;
+            java.util.Random random = new java.util.Random((long) (time / period) * 31 + i);
+            Vec3d start = feet.add(random.nextDouble() * 80 - 40, 45 + random.nextDouble() * 15,
+                    random.nextDouble() * 80 - 40);
+            Vec3d way = new Vec3d(18, -14, 8);
+            Vec3d head = start.add(way.multiply(part));
+            Vec3d tail = head.subtract(way.multiply(0.18));
+            Vec3d side = camUp.multiply(0.12 * m.size);
+            int bright = Config.alpha(Config.of(m), (float) Math.sin(part * Math.PI));
+            int clear = Config.alpha(Config.of(m), 0f);
+            quad(head.add(side), head.subtract(side), tail, tail, bright, bright, clear, clear);
         }
     }
 

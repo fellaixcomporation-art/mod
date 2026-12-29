@@ -2,6 +2,7 @@ package ru.rwvisual;
 
 /** Все функции клиента. options - варианты настройки (если есть). */
 public enum Module {
+    HOTBAR("Хотбар клиента", Category.HUD, true, "Стекло", "Карточки", "Минимал"),
     WATERMARK("Ватермарка", Category.HUD, true),
     FPS("Счётчик FPS", Category.HUD, true),
     PING("Пинг", Category.HUD, true),
@@ -33,12 +34,18 @@ public enum Module {
     CINEMA("Киношные полосы", Category.VISUAL, false),
     FOOTPRINTS("Светящиеся следы", Category.VISUAL, false),
     LIGHTNING("Молния при убийстве", Category.VISUAL, false),
+    HELIX("Спираль вокруг игрока", Category.VISUAL, false),
+    GYRO("Кольца-гироскоп", Category.VISUAL, false),
+    METEORS("Метеоры в небе", Category.VISUAL, false),
+    TOP_LINE("Радужная полоса сверху", Category.VISUAL, false),
+    MOTION_BLUR("Моушен блюр", Category.VISUAL, false),
     LOW_HP("Красные края при низком HP", Category.VISUAL, true),
     HALO("Нимб (3 лицо)", Category.VISUAL, false),
     NEAR("Панель /near", Category.HUD, false, "50", "60", "100", "200", "Обычная"),
     NEAR_AUTO("Авто-обновление /near", Category.HUD, true, "15 с", "10 с", "30 с", "60 с"),
     BUILD_HELPER("Помощник стройки", Category.HUD, true),
     LIGHT_INFO("Свет и день", Category.HUD, false),
+    SUPPLIES("Стрелы и свободные слоты", Category.HUD, false),
     STOPWATCH("Секундомер", Category.HUD, false),
     WAYPOINTS("Метки на экране", Category.VISUAL, true),
     WATER_VIEW("Видимость в воде", Category.VISUAL, false),
@@ -68,6 +75,9 @@ public enum Module {
     EFFECT_ALERT("Конец зелья", Category.UTIL, false),
     DEATH_MARK("Метка на месте смерти", Category.UTIL, false),
     BREAK_REMINDER("Напоминание отдохнуть", Category.UTIL, false),
+    NO_RAIN("Без дождя", Category.UTIL, false),
+    NO_BOSSBAR("Скрыть боссбар", Category.UTIL, false),
+    VOID_ALERT("Осторожно, бездна", Category.UTIL, false),
     DROP_LOCK("Защита от выброса", Category.UTIL, false, "С вещами", "Только слоты"),
     FOOD_ALERT("Напоминание о еде", Category.UTIL, false),
     FULL_INV("Инвентарь заполнен", Category.UTIL, false),
@@ -108,6 +118,8 @@ public enum Module {
     public int rgb = 0x8B5CF6;
     /** Защищённые слоты хотбара: бит 0 - первый слот. */
     public int slots;
+    /** Сила эффекта от 0 до 100 (моушен блюр). */
+    public int power = 50;
     public float size = 1f;
     public float speed = 1f;
     public float alpha = 1f;
@@ -123,13 +135,14 @@ public enum Module {
     public Module owner() {
         return switch (this) {
             case FPS, PING, CLOCK -> WATERMARK;
-            case BIOME, MEMORY, HAND_ITEM, SESSION, STOPWATCH, LIGHT_INFO -> SPEED;
+            case BIOME, MEMORY, HAND_ITEM, SESSION, STOPWATCH, LIGHT_INFO, SUPPLIES -> SPEED;
             default -> this;
         };
     }
 
     public void reset() {
         slots = 0;
+        power = 50;
         color = -1;
         size = speed = alpha = amount = 1f;
         x = y = -1f;

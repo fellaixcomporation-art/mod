@@ -80,6 +80,7 @@ public final class Effects {
 
         updateSprint(client);
 
+        if (lastTarget != null && lastTarget.isInvisible()) lastTarget = null;
         if (lastTarget != null) {
             if (lastTarget.isDead()) {
                 WorldFx.kill(lastTarget.getPos());
@@ -124,6 +125,11 @@ public final class Effects {
                             + effect.getEffectType().value().getName().getString()), true);
                 }
             }
+        }
+
+        if (Module.VOID_ALERT.enabled && age % 20 == 0 && player.getVelocity().y < -0.5 && player.getY() < 40
+                && client.world.getRegistryKey().getValue().getPath().equals("the_end")) {
+            player.sendMessage(Text.literal(Lang.t("§cОсторожно: под вами бездна")), true);
         }
 
         if (alertCooldown > 0) alertCooldown--;
@@ -187,7 +193,7 @@ public final class Effects {
 
     public static void onAttack(PlayerEntity player, Entity target) {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client.world == null || player != client.player || !(target instanceof LivingEntity)) return;
+        if (client.world == null || player != client.player || !(target instanceof LivingEntity) || target.isInvisible()) return;
         lastTarget = (LivingEntity) target;
         lastTargetTicks = 60;
         combo = System.currentTimeMillis() - lastHit < 3000 ? combo + 1 : 1;

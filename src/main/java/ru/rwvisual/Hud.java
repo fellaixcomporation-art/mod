@@ -1,5 +1,6 @@
 package ru.rwvisual;
 
+import net.minecraft.item.ArrowItem;
 import net.minecraft.world.LightType;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
@@ -184,6 +185,16 @@ public final class Hud {
                         Config.alpha(Config.of(m), m.alpha * pulse * (1f - i * 0.24f)));
             }
         }
+        if (Module.TOP_LINE.enabled) {
+            Module m = Module.TOP_LINE;
+            double shift = System.currentTimeMillis() / 4000.0 * m.speed;
+            int thick = Math.max(1, Math.round(2 * m.size));
+            for (int x = 0; x < w; x += 4) {
+                double hue = x / (double) w - shift;
+                int rgb = java.awt.Color.HSBtoRGB((float) (hue - Math.floor(hue)), 0.7f, 1f);
+                ctx.fill(x, 0, x + 4, thick, Config.alpha(rgb, m.alpha));
+            }
+        }
         List<String> mark = markLines(client, player);
         if (!mark.isEmpty()) element(ctx, Module.WATERMARK, 4, 4, () -> card(ctx, Module.WATERMARK, mark));
 
@@ -226,7 +237,8 @@ public final class Hud {
 
         targetPanel(ctx, client, w, h);
         if (Module.WAYPOINTS.enabled) waypoints(ctx, player, w, h);
-        if (Module.TARGET_SQUARE.enabled && client.targetedEntity instanceof LivingEntity seen) {
+        LivingEntity seen = Seen.target(client);
+        if (Module.TARGET_SQUARE.enabled && seen != null) {
             square(ctx, client, seen, tickDelta, w, h);
         }
         center(ctx, client, player, w, h);
@@ -272,6 +284,17 @@ public final class Hud {
         if (Module.LIGHT_INFO.enabled) {
             lines.add("Свет: " + client.world.getLightLevel(LightType.BLOCK, player.getBlockPos()));
             lines.add("День: " + (client.world.getTimeOfDay() / 24000 + 1));
+        }
+        if (Module.SUPPLIES.enabled) {
+            int arrows = 0;
+            int free = 0;
+            for (int i = 0; i < 36; i++) {
+                ItemStack stack = player.getInventory().getStack(i);
+                if (stack.isEmpty()) free++;
+                else if (stack.getItem() instanceof ArrowItem) arrows += stack.getCount();
+            }
+            lines.add("Стрелы: " + arrows);
+            lines.add("Свободно слотов: " + free);
         }
         if (Module.STOPWATCH.enabled) {
             if (stopwatch == 0) stopwatch = System.currentTimeMillis();
@@ -445,7 +468,12 @@ public final class Hud {
     }
 
     private static void targetPanel(DrawContext ctx, MinecraftClient client, int w, int h) {
-        LivingEntity aimed = client.targetedEntity instanceof LivingEntity living ? living : null;
+        LivingEntity aimed = Seen.target(client);
+        // цель ушла в невидимость - панель пропадает сразу
+        if (shownTarget != null && shownTarget.isInvisible()) {
+            shownTarget = null;
+            targetShow = 0f;
+        }
         if (aimed != null && aimed != shownTarget) {
             shownTarget = aimed;
             healthShow = aimed.getHealth() / aimed.getMaxHealth();
@@ -527,7 +555,7 @@ public final class Hud {
         }
         if (Module.CROSSHAIR.enabled && client.options.getPerspective().isFirstPerson()) {
             Module m = Module.CROSSHAIR;
-            int color = client.targetedEntity instanceof LivingEntity ? 0xFFFF4444 : Config.of(m);
+            int color = Seen.target(client) != null ? 0xFFFF4444 : Config.of(m);
             ctx.getMatrices().push();
             ctx.getMatrices().translate(w / 2f, h / 2f, 0f);
             ctx.getMatrices().scale(m.size, m.size, 1f);

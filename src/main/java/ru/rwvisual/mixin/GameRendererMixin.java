@@ -18,6 +18,11 @@ public class GameRendererMixin {
         }
     }
 
+    @Inject(method = "renderWorld", at = @At("TAIL"))
+    private void rwvisual$motionBlur(CallbackInfo ci) {
+        ru.rwvisual.MotionBlur.render();
+    }
+
     @Inject(method = "tiltViewWhenHurt", at = @At("HEAD"), cancellable = true)
     private void rwvisual$noHurtCam(CallbackInfo ci) {
         if (Module.NO_HURT_CAM.enabled) ci.cancel();

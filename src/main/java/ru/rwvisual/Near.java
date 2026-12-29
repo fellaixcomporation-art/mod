@@ -74,6 +74,19 @@ public final class Near {
         return !(matched && quiet);
     }
 
+    /** Строка про игрока, который сейчас в невидимости. */
+    private static boolean invisible(String line) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.world == null) return false;
+        for (var player : client.world.getPlayers()) {
+            if (!player.isInvisible()) continue;
+            String name = Pattern.quote(player.getGameProfile().getName());
+            // имя целиком, чтобы Max не прятал заодно Maxim
+            if (Pattern.compile("(?<![A-Za-z0-9_])" + name + "(?![A-Za-z0-9_])").matcher(line).find()) return true;
+        }
+        return false;
+    }
+
     public static List<String> lines() {
         List<String> result = new ArrayList<>();
         if (asked == 0) {
@@ -86,7 +99,9 @@ public final class Near {
         if (fresh && LINES.isEmpty()) {
             result.add(age < 2 ? "ждём ответ..." : "сервер не прислал список");
         } else {
-            result.addAll(LINES);
+            for (String line : LINES) {
+                if (!invisible(line)) result.add(line);
+            }
         }
         return result;
     }

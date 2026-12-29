@@ -8,6 +8,8 @@ public final class Lang {
     private static final Map<String, String> EXACT = new HashMap<>();
     /** Куски строк, в которых есть числа или названия. */
     private static final String[][] PARTS = {
+            {"Стрелы: ", "Arrows: "},
+            {"Свободно слотов: ", "Free slots: "},
             {"Свет: ", "Light: "},
             {"День: ", "Day: "},
             {"§eЗаканчивается зелье: ", "§ePotion ending: "},
@@ -39,6 +41,20 @@ public final class Lang {
     };
 
     static {
+        add("Хотбар клиента", "Client hotbar");
+        add("Карточки", "Cards");
+        add("Минимал", "Minimal");
+        add("Моушен блюр", "Motion blur");
+        add("Без дождя", "No rain");
+        add("Скрыть боссбар", "Hide boss bar");
+        add("Осторожно, бездна", "Void warning");
+        add("Стрелы и свободные слоты", "Arrows and free slots");
+        add("Сила", "Strength");
+        add("§cОсторожно: под вами бездна", "§cCareful: void below");
+        add("Спираль вокруг игрока", "Spiral around player");
+        add("Кольца-гироскоп", "Gyro rings");
+        add("Метеоры в небе", "Sky meteors");
+        add("Радужная полоса сверху", "Rainbow top line");
         add("Светящиеся следы", "Glowing footprints");
         add("Молния при убийстве", "Kill lightning");
         add("Метка на месте смерти", "Death waypoint");

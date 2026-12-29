@@ -78,6 +78,7 @@ public final class Config {
                 if (json.has(m.name() + ".x")) m.x = json.get(m.name() + ".x").getAsFloat();
                 if (json.has(m.name() + ".y")) m.y = json.get(m.name() + ".y").getAsFloat();
                 if (json.has(m.name() + ".file")) m.file = json.get(m.name() + ".file").getAsString();
+                if (json.has(m.name() + ".power")) m.power = json.get(m.name() + ".power").getAsInt();
                 if (json.has(m.name() + ".slots")) m.slots = json.get(m.name() + ".slots").getAsInt();
                 if (json.has(m.name() + ".rgb")) m.rgb = json.get(m.name() + ".rgb").getAsInt();
                 if (json.has(m.name())) m.enabled = json.get(m.name()).getAsBoolean();
@@ -102,6 +103,7 @@ public final class Config {
             json.addProperty(m.name(), m.enabled);
             json.addProperty(m.name() + ".rgb", m.rgb);
             json.addProperty(m.name() + ".slots", m.slots);
+            json.addProperty(m.name() + ".power", m.power);
             json.addProperty(m.name() + ".file", m.file);
             json.addProperty(m.name() + ".alpha", m.alpha);
             json.addProperty(m.name() + ".amount", m.amount);

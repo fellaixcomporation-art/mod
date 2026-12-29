@@ -42,15 +42,22 @@ public class SettingsScreen extends Screen {
         return (height - H - extra()) / 2;
     }
 
+    private int sliders() {
+        return module == Module.MOTION_BLUR ? 1 : SLIDERS.length;
+    }
+
     private float min(int i) {
+        if (module == Module.MOTION_BLUR) return 0f;
         return i == 2 ? 0.2f : 0.5f;
     }
 
     private float max(int i) {
+        if (module == Module.MOTION_BLUR) return 100f;
         return i == 0 ? 2.5f : i == 2 ? 1f : 2f;
     }
 
     private float value(int i) {
+        if (module == Module.MOTION_BLUR) return module.power;
         return switch (i) {
             case 0 -> module.owner().size;
             case 1 -> module.speed;
@@ -60,6 +67,10 @@ public class SettingsScreen extends Screen {
     }
 
     private void set(int i, float value) {
+        if (module == Module.MOTION_BLUR) {
+            module.power = Math.round(value);
+            return;
+        }
         switch (i) {
             case 0 -> module.owner().size = value;
             case 1 -> module.speed = value;
@@ -112,14 +123,14 @@ public class SettingsScreen extends Screen {
             if (color == Config.PALETTE.length) Ui.center(ctx, "R", cx + 9, y + 81, 0xFFFFFFFF);
         }
 
-        for (int i = 0; i < SLIDERS.length; i++) {
+        for (int i = 0; i < sliders(); i++) {
             int sy = y + 101 + i * 17;
-            Ui.draw(ctx, SLIDERS[i], x + 12, sy + 4, 0xFF9C9AAE);
+            Ui.draw(ctx, module == Module.MOTION_BLUR ? "Сила" : SLIDERS[i], x + 12, sy + 4, 0xFF9C9AAE);
             float part = (value(i) - min(i)) / (max(i) - min(i));
             Ui.round(ctx, x + 80, sy + 6, 150, 4, 2, 0xFF35324A);
             Ui.round(ctx, x + 80, sy + 6, 150 * part, 4, 2, Config.of(module));
             Ui.round(ctx, x + 80 + 150 * part - 4.5f, sy + 3.5f, 9, 9, 4.5f, 0xFFFFFFFF);
-            Ui.draw(ctx, String.format("%.1f", value(i)), x + 240, sy + 4, 0xFFFFFFFF);
+            Ui.draw(ctx, String.format(module == Module.MOTION_BLUR ? "%.0f" : "%.1f", value(i)), x + 240, sy + 4, 0xFFFFFFFF);
         }
 
         String bind = binding ? "Нажмите клавишу... (Delete - убрать)"
@@ -179,7 +190,7 @@ public class SettingsScreen extends Screen {
             client.setScreen(new ColorScreen(this, module.rgb, rgb -> module.rgb = rgb));
             return true;
         }
-        for (int i = 0; i < SLIDERS.length; i++) {
+        for (int i = 0; i < sliders(); i++) {
             if (inside(mouseX, mouseY, x + 74, y + 101 + i * 17, 162, 16)) dragging = i;
         }
         slide(mouseX);
