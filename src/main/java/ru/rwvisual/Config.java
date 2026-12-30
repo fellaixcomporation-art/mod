@@ -14,6 +14,8 @@ public final class Config {
     public static int color = 0;
     public static int themeRgb = 0x8B5CF6;
     public static boolean english;
+    /** Номер фона меню. */
+    public static int background;
     /** Свои команды на клавишах: код клавиши -> команда. */
     public static final java.util.Map<Integer, String> COMMANDS = new java.util.LinkedHashMap<>();
 
@@ -48,6 +50,7 @@ public final class Config {
             JsonObject json = new Gson().fromJson(Files.readString(FILE, StandardCharsets.UTF_8), JsonObject.class);
             if (json.has("color")) color = Math.max(-1, Math.min(COLORS.length - 1, json.get("color").getAsInt()));
             if (json.has("themeRgb")) themeRgb = json.get("themeRgb").getAsInt();
+            if (json.has("background")) background = json.get("background").getAsInt();
             if (json.has("english")) english = json.get("english").getAsBoolean();
             if (json.has("schematic")) Schematics.placed = json.get("schematic").getAsString();
             if (json.has("schematicAt")) {
@@ -105,6 +108,7 @@ public final class Config {
         json.addProperty("color", color);
         json.addProperty("themeRgb", themeRgb);
         json.addProperty("english", english);
+        json.addProperty("background", background);
         json.addProperty("skin", Skins.selected);
         json.addProperty("skinSlim", Skins.slim);
         json.addProperty("account", Accounts.current);

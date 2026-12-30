@@ -83,6 +83,7 @@ public enum Module {
     FOOD_ALERT("Напоминание о еде", Category.UTIL, false),
     FULL_INV("Инвентарь заполнен", Category.UTIL, false),
     COPY_COORDS("Копировать XYZ (H)", Category.UTIL, true),
+    INV_MANAGER("Менеджер инвентаря", Category.UTIL, true),
     FPS_BOOST("Буст FPS", Category.UTIL, false, "Мягкий", "Сильный", "Максимум"),
     FULLBRIGHT("Fullbright", Category.UTIL, true),
     ZOOM("Зум (клавиша C)", Category.UTIL, true, "4x", "2x", "8x"),

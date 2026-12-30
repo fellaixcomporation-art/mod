@@ -4,7 +4,6 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.TitleScreen;
-import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.gui.screen.option.OptionsScreen;
 import net.minecraft.client.gui.screen.world.SelectWorldScreen;
 import net.minecraft.client.realms.gui.screen.RealmsMainScreen;
@@ -20,6 +19,7 @@ public class MainMenuScreen extends Screen {
     private final float[] hover = new float[12];
     private long lastFrame = System.nanoTime();
     private String problem = "";
+    private boolean picking;
 
     public MainMenuScreen() {
         super(Text.literal("MinusVisual"));
@@ -28,7 +28,7 @@ public class MainMenuScreen extends Screen {
     private List<Item> items() {
         List<Item> list = new ArrayList<>();
         list.add(new Item("Одиночная игра", () -> client.setScreen(new SelectWorldScreen(this))));
-        list.add(new Item("Сетевая игра", () -> client.setScreen(new MultiplayerScreen(this))));
+        list.add(new Item("Сетевая игра", () -> client.setScreen(new ServerScreen(this))));
         list.add(new Item("Realms", () -> client.setScreen(new RealmsMainScreen(this))));
         if (FabricLoader.getInstance().isModLoaded("modmenu")) list.add(new Item("Моды", this::openMods));
         list.add(new Item("Настройки игры", () -> client.setScreen(new OptionsScreen(this, client.options))));
@@ -88,7 +88,24 @@ public class MainMenuScreen extends Screen {
         Ui.center(ctx, "Вы играете как " + name, rx + bw / 2, height / 2 + 28, 0xFFBBB9CC);
 
         Ui.draw(ctx, "Minecraft 1.21.4", 8, height - 14, 0xFF8C8AA0);
-        Ui.draw(ctx, "Классическое меню", width - 8 - Ui.width("Классическое меню"), height - 14, 0xFF8C8AA0);
+        Ui.draw(ctx, "Классическое меню", 100, height - 14, 0xFF8C8AA0);
+        // выбор фона справа внизу
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(0f, 0f, 300f);
+        button(ctx, 10, width - 118, height - 30, 104, "Фон: " + Backdrop.NAMES[Math.floorMod(Config.background,
+                Backdrop.NAMES.length)], mouseX, mouseY, dt);
+        if (picking) {
+            Ui.round(ctx, width - 178, height - 142, 170, 106, 10, 0xF0121119);
+            for (int i = 0; i < Backdrop.NAMES.length; i++) {
+                int px = width - 172 + i % 2 * 81;
+                int py = height - 137 + i / 2 * 20;
+                boolean over = inside(mouseX, mouseY, px, py, 77, 17);
+                Ui.round(ctx, px, py, 77, 17, 6, i == Config.background ? Config.accent()
+                        : over ? 0xFF3A3650 : 0xFF232033);
+                Ui.center(ctx, Backdrop.NAMES[i], px + 38, py + 4, 0xFFFFFFFF);
+            }
+        }
+        ctx.getMatrices().pop();
         Ui.center(ctx, problem, width / 2, 46, 0xFFFF8888);
     }
 
@@ -108,6 +125,21 @@ public class MainMenuScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        if (picking) {
+            for (int i = 0; i < Backdrop.NAMES.length; i++) {
+                if (inside(mx, my, width - 172 + i % 2 * 81, height - 137 + i / 2 * 20, 77, 17)) {
+                    Config.background = i;
+                    Config.save();
+                    return true;
+                }
+            }
+            picking = false;
+            return true;
+        }
+        if (inside(mx, my, width - 118, height - 30, 104, 22)) {
+            picking = true;
+            return true;
+        }
         List<Item> list = items();
         int bw = buttonWidth();
         for (int i = 0; i < list.size(); i++) {
@@ -120,7 +152,7 @@ public class MainMenuScreen extends Screen {
         if (inside(mx, my, rx, height / 2 - 26, bw, 22)) client.setScreen(new AccountScreen(this));
         if (inside(mx, my, rx, height / 2, bw, 22)) client.setScreen(new SkinScreen(this));
         int classic = Ui.width("Классическое меню");
-        if (inside(mx, my, width - 8 - classic, height - 16, classic, 14)) {
+        if (inside(mx, my, 100, height - 16, classic, 14)) {
             Module.MAIN_MENU.enabled = false;
             Config.save();
             client.setScreen(new TitleScreen());

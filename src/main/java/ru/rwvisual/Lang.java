@@ -8,6 +8,23 @@ public final class Lang {
     private static final Map<String, String> EXACT = new HashMap<>();
     /** Куски строк, в которых есть числа или названия. */
     private static final String[][] PARTS = {
+            {"Серверов пока нет, нажмите «Добавить»", "No servers yet, press Add"},
+            {"Сервер не найден", "Server not found"},
+            {"Сетевая игра", "Multiplayer"},
+            {"Игроки: ", "Players: "},
+            {"Пинг: ", "Ping: "},
+            {"Версия: ", "Version: "},
+            {"Фон: ", "Background: "},
+            {"Менеджер инвентаря", "Inventory manager"},
+            {"Мест нет (максимум 4)", "Full (4 max)"},
+            {"+ Сохранить инвентарь", "+ Save inventory"},
+            {"Наборы вещей", "Item kits"},
+            {"Название набора", "Kit name"},
+            {"Всё на месте", "All in place"},
+            {"Не хватает:", "Missing:"},
+            {"...и ещё ", "...and "},
+            {"Наборы", "Kits"},
+            {"Набор ", "Kit "},
             {"Вы играете как ", "Playing as "},
             {"Из лаунчера: ", "Launcher: "},
             {"Стрелы: ", "Arrows: "},

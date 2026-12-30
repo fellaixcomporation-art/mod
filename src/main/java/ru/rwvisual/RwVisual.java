@@ -82,6 +82,14 @@ public class RwVisual implements ClientModInitializer {
             return Text.literal("§7[" + time + "] §r").append(message);
         });
 
+        // обычный список серверов (например, после отключения) подменяем своим
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (!Module.MAIN_MENU.enabled || client.currentScreen == null
+                    || client.currentScreen.getClass() != net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen.class
+                    || client.currentScreen == ServerScreen.classic) return;
+            client.setScreen(new ServerScreen(new TitleScreen()));
+        });
+
         // выбранный ник возвращаем один раз после запуска, ванильное меню подменяем своим
         boolean[] applied = {false};
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -120,6 +128,7 @@ public class RwVisual implements ClientModInitializer {
             ScreenEvents.remove(screen).register(s -> Hud.release());
         });
 
+        InvManager.register();
         ClientTickEvents.END_CLIENT_TICK.register(Effects::tick);
         HudRenderCallback.EVENT.register((context, tickCounter) -> Hud.render(context, tickCounter.getTickDelta(true)));
         WorldRenderEvents.AFTER_ENTITIES.register(WorldFx::render);
