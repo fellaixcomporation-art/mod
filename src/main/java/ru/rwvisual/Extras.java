@@ -27,6 +27,28 @@ public final class Extras {
     private static long timerEnd;
     private static int timerOption = -1;
 
+    private static double walked;
+    private static net.minecraft.util.math.Vec3d last;
+
+    public static int walked() {
+        return (int) walked;
+    }
+
+    /** Считаем путь по горизонтали, телепорты не учитываем. */
+    private static void distance(ClientPlayerEntity player) {
+        if (!Module.DISTANCE.enabled) {
+            walked = 0;
+            last = null;
+            return;
+        }
+        net.minecraft.util.math.Vec3d now = player.getPos();
+        if (last != null) {
+            double step = Math.hypot(now.x - last.x, now.z - last.z);
+            if (step < 8) walked += step;
+        }
+        last = now;
+    }
+
     public static void tick(MinecraftClient client) {
         ClientPlayerEntity player = client.player;
         if (player == null) {
@@ -34,6 +56,7 @@ public final class Extras {
             return;
         }
         timer(player);
+        distance(player);
         pickups(client, player);
     }
 

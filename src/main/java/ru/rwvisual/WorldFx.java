@@ -122,6 +122,7 @@ public final class WorldFx {
         bolts(now);
         ambient(feet, now);
         meteors(feet, now);
+        sakura(feet, now);
         if (Module.LIGHT_OVERLAY.enabled) spawnSpots(client, player);
         if (!hidden) {
             trail(feet, now, firstPerson);
@@ -129,6 +130,7 @@ public final class WorldFx {
             aura(feet, now);
             helix(feet, now);
             gyro(feet, now);
+            starsRing(feet, player.getHeight(), now);
             footprints(player, feet, now);
             if (!firstPerson) {
                 head(feet, player.getHeight());
@@ -332,6 +334,43 @@ public final class WorldFx {
                 quad(a, b, b.add(up), a.add(up), bottom, bottom, top, top);
             }
             ring(p.pos().add(0, 0.05, 0), 2.0 * m.size * Anim.easeOut(t), 0.5, Config.of(m), 1f - t);
+        }
+    }
+
+    /** Лепестки падают вокруг, покачиваясь и переворачиваясь. */
+    private static void sakura(Vec3d feet, long now) {
+        Module m = Module.SAKURA;
+        if (!m.enabled) return;
+        fade = m.alpha;
+        int count = (int) (70 * m.amount);
+        double time = now / 1000.0 % 100000 * m.speed;
+        for (int i = 0; i < count; i++) {
+            // лепестки привязаны к сетке мира, а не к игроку, поэтому не тянутся за ним
+            double x = feet.x + wrap(i * 7.31 + Math.sin(time * 0.6 + i) * 0.8 - feet.x, 20);
+            double z = feet.z + wrap(i * 11.87 + Math.cos(time * 0.5 + i) * 0.8 - feet.z, 20);
+            double y = feet.y + 6 - (time * (0.5 + i % 4 * 0.12) + i * 0.77) % 7;
+            double turn = time * 2 + i;
+            Vec3d p = new Vec3d(x, y, z);
+            double s = 0.07 * m.size;
+            Vec3d a = new Vec3d(Math.cos(turn) * s, Math.sin(turn * 1.3) * s * 0.6, Math.sin(turn) * s);
+            Vec3d b = new Vec3d(-Math.sin(turn) * s * 0.6, Math.cos(turn) * s * 0.3, Math.cos(turn) * s * 0.6);
+            int color = i % 3 == 0 ? 0xF2FFD1E3 : 0xF2FF9EC4;
+            quad(p.add(a), p.add(b), p.subtract(a), p.subtract(b), color, color, color, color);
+        }
+    }
+
+    private static double wrap(double value, double size) {
+        return ((value % size) + size) % size - size / 2;
+    }
+
+    private static void starsRing(Vec3d feet, double height, long now) {
+        Module m = Module.STARS_RING;
+        if (!m.enabled || MinecraftClient.getInstance().options.getPerspective().isFirstPerson()) return;
+        fade = m.alpha;
+        for (int i = 0; i < 7; i++) {
+            double a = now / 900.0 * m.speed + i * Math.PI * 2 / 7;
+            Vec3d p = around(feet.add(0, height + 0.35 + Math.sin(a * 2) * 0.04, 0), 0.55 * m.size, a);
+            glow(p, 0.045 * m.size, Config.of(m), 0.9f);
         }
     }
 

@@ -43,6 +43,8 @@ public enum Module {
     METEORS("Метеоры в небе", Category.VISUAL, false),
     TOP_LINE("Радужная полоса сверху", Category.VISUAL, false),
     MOTION_BLUR("Моушен блюр", Category.VISUAL, false),
+    SAKURA("Лепестки сакуры", Category.VISUAL, false),
+    STARS_RING("Звёздный круг над головой", Category.VISUAL, false),
     LOW_HP("Красные края при низком HP", Category.VISUAL, true),
     HALO("Нимб (3 лицо)", Category.VISUAL, false),
     NEAR("Панель /near", Category.HUD, false, "50", "60", "100", "200", "Обычная"),
@@ -89,6 +91,8 @@ public enum Module {
     PICKUP_LOG("Что подобрано", Category.UTIL, false),
     TIMER("Таймер", Category.UTIL, false, "1 мин", "5 мин", "10 мин", "30 мин"),
     DAY_TIMER("Время до ночи", Category.UTIL, false),
+    FPS_GRAPH("График FPS", Category.UTIL, false),
+    DISTANCE("Пройденный путь", Category.UTIL, false),
     INV_MANAGER("Менеджер инвентаря", Category.UTIL, true),
     FPS_BOOST("Буст FPS", Category.UTIL, false, "Мягкий", "Сильный", "Максимум"),
     FULLBRIGHT("Fullbright", Category.UTIL, true),
@@ -143,7 +147,7 @@ public enum Module {
     public Module owner() {
         return switch (this) {
             case FPS, PING, CLOCK -> WATERMARK;
-            case BIOME, MEMORY, HAND_ITEM, SESSION, STOPWATCH, LIGHT_INFO, SUPPLIES, ONLINE, DAY_TIMER -> SPEED;
+            case BIOME, MEMORY, HAND_ITEM, SESSION, STOPWATCH, LIGHT_INFO, SUPPLIES, ONLINE, DAY_TIMER, DISTANCE -> SPEED;
             default -> this;
         };
     }

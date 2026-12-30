@@ -215,6 +215,9 @@ public final class Hud {
             List<String> timer = List.of("Таймер " + Extras.timeLeft());
             element(ctx, Module.TIMER, w / 2f - lastWidth(Module.TIMER) / 2f, 26, () -> card(ctx, Module.TIMER, timer));
         }
+        if (Module.FPS_GRAPH.enabled) {
+            element(ctx, Module.FPS_GRAPH, 4, h * 0.6f, () -> fpsGraph(ctx, client));
+        }
         if (Module.PICKUP_LOG.enabled) {
             List<Extras.Pickup> picked = Extras.recent();
             if (!picked.isEmpty() || editing) {
@@ -336,7 +339,30 @@ public final class Hud {
             long left = (night ? 23000 - day : day < 13000 ? 13000 - day : 37000 - day) / 20;
             lines.add(String.format(night ? "До утра %d:%02d" : "До ночи %d:%02d", left / 60, left % 60));
         }
+        if (Module.DISTANCE.enabled) lines.add("Пройдено: " + Extras.walked() + " м");
         return lines;
+    }
+
+    private static final int[] FRAMES = new int[60];
+    private static long sampled;
+
+    private static int[] fpsGraph(DrawContext ctx, MinecraftClient client) {
+        Module m = Module.FPS_GRAPH;
+        long now = System.currentTimeMillis();
+        if (now - sampled > 250) {
+            sampled = now;
+            System.arraycopy(FRAMES, 1, FRAMES, 0, FRAMES.length - 1);
+            FRAMES[FRAMES.length - 1] = client.getCurrentFps();
+        }
+        int top = 1;
+        for (int value : FRAMES) top = Math.max(top, value);
+        Ui.round(ctx, 0, 0, 128, 46, 6, back(m));
+        Ui.draw(ctx, "FPS " + FRAMES[FRAMES.length - 1], 6, 4, 0xFFFFFFFF);
+        for (int i = 0; i < FRAMES.length; i++) {
+            int bar = FRAMES[i] * 26 / top;
+            ctx.fill(4 + i * 2, 42 - bar, 5 + i * 2, 42, Config.of(m));
+        }
+        return new int[]{128, 46};
     }
 
     private static int[] pickups(DrawContext ctx, List<Extras.Pickup> picked) {

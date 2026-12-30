@@ -153,6 +153,73 @@ public final class Cosmetics {
         face();
         back();
         pets();
+        extra();
+    }
+
+    private static void extra() {
+        add("beanie", "Шапка с помпоном", Slot.HEAD).torus(31.4, 4.9, 1.5, 0xE8E8EE).dome(32, 5.2, 4, 0x2563EB)
+                .dome(36, 1.6, 2.2, 0xFFFFFF).b(-1.1, 35.4, -1.1, 2.2, 0.8, 2.2, 0xFFFFFF);
+        add("sombrero", "Сомбреро", Slot.HEAD).disc(0, 32.2, 0, 9.5, 0.6, 0xE0B458).torus(32.7, 9.1, 0.9, 0xC0392B)
+                .cone(32.8, 38, 4.4, 2.2, 0xE0B458).disc(0, 33.4, 0, 4.6, 0.9, 0x1F8A4C);
+        add("tiara", "Тиара", Slot.HEAD).torus(32, 4.6, 0.7, 0xD7DEEC)
+                .curve(at(-3, 32.4, 3.6), at(0, 37.5, 5), at(3, 32.4, 3.6), 0.7, 0.7, 0xEEF2FA, false)
+                .b(-0.7, 34.6, 4.2, 1.4, 1.4, 0.7, 0x38BDF8).m(2.2, 32.8, 3.9, 0.9, 0.9, 0.6, 0xF472B6);
+        add("foxears", "Лисьи ушки", Slot.HEAD).curve(at(2.6, 32, 0), at(2.8, 34.5, 0), at(3.8, 37, 0), 2.8, 0.5, 0xE8741C, true)
+                .curve(at(2.6, 32.4, 1.3), at(2.8, 34, 1.3), at(3.3, 35.4, 0.8), 1.2, 0.3, 0xFFF1E0, true);
+        add("ninja", "Повязка ниндзя", Slot.HEAD).b(-4.6, 30, -4.6, 9.2, 1.8, 0.6, 0x222228).b(-4.6, 30, 4.4, 9.2, 1.8, 0.4, 0x222228)
+                .m(4.2, 30, -4, 0.5, 1.8, 8.4, 0x222228).b(-1.8, 30.2, 4.8, 3.6, 1.4, 0.3, 0xB8BDC7)
+                .curve(at(0, 30.8, -4.8), at(1.5, 30, -8), at(3, 26, -8.5), 1.2, 0.7, 0x222228, false);
+        Item fire = add("firecrown", "Огненная корона", Slot.HEAD);
+        for (int i = 0; i < 10; i++) {
+            double a = i * Math.PI / 5;
+            double x = Math.cos(a) * 4.4;
+            double z = Math.sin(a) * 4.4;
+            fire.anim(BOB, i * 1.3).curve(at(x, 33, z), at(x * 1.1, 35, z * 1.1), at(x * 0.95, 36.5 + i % 3, z * 0.95),
+                    1.5, 0.3, i % 2 == 0 ? 0xFF7A18 : 0xFFC02E, false);
+        }
+        add("eyepatch", "Повязка пирата", Slot.FACE).b(1, 26.8, 4.4, 2.8, 2.6, 0.5, 0x141418)
+                .curve(at(-4.3, 31, 4.4), at(0, 30, 4.8), at(4.3, 27.5, 4.4), 0.5, 0.5, 0x141418, false);
+        add("clown", "Нос клоуна", Slot.FACE).b(-1, 26.2, 4.2, 2, 2, 1.8, 0xE5252F).b(-0.6, 26.6, 6, 1.2, 1.2, 0.4, 0xFF4B55)
+                .b(-0.5, 27.4, 6.3, 0.4, 0.4, 0.2, 0xFFFFFF);
+        add("visor", "Неоновый визор", Slot.FACE).b(-4.6, 27, 4.4, 9.2, 2.2, 0.5, 0x0E1730).b(-4.6, 29.2, 4.5, 9.2, 0.4, 0.5, 0x22D3EE)
+                .b(-4.6, 26.6, 4.5, 9.2, 0.4, 0.5, 0xD946EF).m(4.4, 27.2, -1, 0.5, 1.8, 5.6, 0x1B2745);
+        Item quiver = add("quiver", "Колчан стрел", Slot.BACK);
+        for (int i = 0; i < 8; i++) quiver.b(-2.8 + i * 0.6, 14 + i, -4.6, 2.6, 1.1, 2.2, i % 4 == 0 ? 0x5A3616 : 0x8B5A2B);
+        for (int i = 0; i < 3; i++) {
+            quiver.curve(at(1.5 + i, 22, -3.8), at(2.6 + i, 25, -3.8), at(3.4 + i * 1.2, 27.5, -3.8), 0.5, 0.5, 0xC9A26A, false)
+                    .b(2.9 + i * 1.2, 26.8, -4.1, 1.2, 1.8, 0.6, i == 1 ? 0xFFFFFF : 0xE5484D);
+        }
+        wings("fairy", "Крылья феи", 0xA5F3FC, 0xF9A8D4);
+        wings("phoenix", "Крылья феникса", 0xFFC02E, 0xE5361F);
+        add("katanas", "Две катаны", Slot.BACK)
+                .curve(at(-4, 14, -3.4), at(0, 19, -3.4), at(3.2, 22.6, -3.4), 0.9, 0.9, 0xC9D1DC, false)
+                .curve(at(4, 14, -4.2), at(0, 19, -4.2), at(-3.2, 22.6, -4.2), 0.9, 0.9, 0xC9D1DC, false)
+                .curve(at(3.2, 22.6, -3.4), at(4, 24, -3.4), at(5.4, 26, -3.4), 1.2, 1.2, 0x7F1D1D, false)
+                .curve(at(-3.2, 22.6, -4.2), at(-4, 24, -4.2), at(-5.4, 26, -4.2), 1.2, 1.2, 0x1E3A8A, false);
+        add("froggy", "Лягушонок", Slot.SHOULDER).b(4.6, 24, -1.6, 3.4, 2, 3, 0x4CAF50).b(4.9, 25.8, -0.4, 2.8, 1.6, 2, 0x5DC460)
+                .b(4.9, 27.2, 0.4, 1.1, 1.1, 1, 0xFFFFFF).b(6.6, 27.2, 0.4, 1.1, 1.1, 1, 0xFFFFFF).b(5.2, 27.5, 1.4, 0.5, 0.6, 0.2, 0x111111)
+                .b(6.9, 27.5, 1.4, 0.5, 0.6, 0.2, 0x111111).b(5.2, 26.1, 1.6, 2.2, 0.3, 0.2, 0x1B5E20);
+        add("penguin", "Пингвин", Slot.SHOULDER).b(4.8, 24, -1.2, 2.8, 4.2, 2.4, 0x1F2430).b(5.2, 24.3, 1.2, 2, 3, 0.3, 0xF4F4F4)
+                .b(5.1, 28.2, -0.9, 2.2, 1.6, 1.9, 0x1F2430).b(5.4, 28.8, 1, 0.5, 0.5, 0.2, 0xFFFFFF).b(6.5, 28.8, 1, 0.5, 0.5, 0.2, 0xFFFFFF)
+                .b(5.8, 27.9, 1, 0.8, 0.6, 1, 0xF59E0B).b(4.9, 23.6, -0.4, 1, 0.5, 1.8, 0xF59E0B).b(6.5, 23.6, -0.4, 1, 0.5, 1.8, 0xF59E0B);
+        Item hearts = add("hearts", "Сердечки", Slot.AROUND);
+        for (int i = 0; i < 5; i++) {
+            double y = 10 + i * 5;
+            hearts.anim(ORBIT, i * Math.PI * 2 / 5).b(-1.8, y + 1.2, 12, 1.5, 1.4, 0.8, 0xFF4D7D).b(0.3, y + 1.2, 12, 1.5, 1.4, 0.8, 0xFF4D7D)
+                    .b(-1.8, y + 0.4, 12, 3.6, 0.8, 0.8, 0xF43F6E).b(-1.1, y - 0.4, 12, 2.2, 0.8, 0.8, 0xF43F6E)
+                    .b(-0.4, y - 1.2, 12, 0.8, 0.8, 0.8, 0xE11D5B);
+        }
+        Item planets = add("planets", "Планеты", Slot.AROUND);
+        planets.anim(ORBIT, 0).b(-2, 20, 12, 4, 4, 4, 0xF59E0B).b(-3.6, 21.8, 13.6, 7.2, 0.5, 0.8, 0xFDE68A)
+                .anim(ORBIT, 2.1).b(-1.4, 30, 13, 2.8, 2.8, 2.8, 0x3B82F6).b(-0.6, 31, 15.8, 1.4, 1, 0.4, 0x22C55E)
+                .anim(ORBIT, 4.2).b(-1.1, 9, 11, 2.2, 2.2, 2.2, 0xEF4444);
+        Item notes = add("notes", "Нотки", Slot.AROUND);
+        int[] tones = {0x8B5CF6, 0x38BDF8, 0x34D399, 0xFBBF24};
+        for (int i = 0; i < 4; i++) {
+            double y = 22 + i * 4;
+            notes.anim(ORBIT, i * Math.PI / 2).b(-1.4, y, 11, 1.6, 1.2, 0.6, tones[i]).b(0, y + 0.6, 11, 0.4, 3.4, 0.6, tones[i])
+                    .b(0, y + 3.4, 11, 1.8, 0.7, 0.6, tones[i]);
+        }
     }
 
     private static double[] at(double x, double y, double z) {
