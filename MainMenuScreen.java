@@ -99,6 +99,13 @@ public class MainMenuScreen extends Screen {
             String tip = Snow.on() ? "Выключить снег" : "Снежный режим";
             Ui.draw(ctx, tip, width - 40 - Ui.width(tip), 16, 0xFFFFFFFF);
         }
+        // тележка магазина рядом со снежинкой
+        boolean onShop = inside(mouseX, mouseY, width - 64, 8, 24, 24);
+        Ui.round(ctx, width - 65, 7, 26, 26, 13, Config.accent());
+        Ui.round(ctx, width - 64, 8, 24, 24, 12, onShop ? Anim.mix(0xF0151320, Config.accent(), 0.8f) : 0xF0151320);
+        Snow.cart(ctx, width - 52, 20, 0xFFFFFFFF);
+        Snow.cap(ctx, width - 64, 9, 24);
+        if (onShop) Ui.draw(ctx, "Магазин", width - 70 - Ui.width("Магазин"), 16, 0xFFFFFFFF);
         // выбор фона справа внизу
         ctx.getMatrices().push();
         ctx.getMatrices().translate(0f, 0f, 300f);
@@ -145,6 +152,10 @@ public class MainMenuScreen extends Screen {
                 }
             }
             picking = false;
+            return true;
+        }
+        if (inside(mx, my, width - 64, 8, 24, 24)) {
+            client.setScreen(new ShopScreen(this));
             return true;
         }
         if (inside(mx, my, width - 34, 8, 24, 24)) {

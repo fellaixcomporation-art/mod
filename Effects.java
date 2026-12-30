@@ -61,6 +61,7 @@ public final class Effects {
         }
         Near.tick(client);
         Clone.tick(client);
+        Extras.tick(client);
         FreeLook.tick(client);
         while (RwVisual.copyKey.wasPressed()) {
             if (Module.COPY_COORDS.enabled && client.player != null) {

@@ -128,7 +128,8 @@ public final class Hud {
         if (size != null) {
             LAST[id] = new float[]{size[0], size[1]};
             BOUNDS[id] = new float[]{x, y, size[0] * scale, size[1] * scale};
-            Snow.cap(ctx, 0, 0, size[0]);
+            // панель цели уменьшается при исчезновении и рисует свой снег сама
+            if (m != Module.TARGET_HUD && m != Module.KEYSTROKES) Snow.cap(ctx, 0, 0, size[0]);
             if (editing) outline(ctx, -2, -2, size[0] + 2, size[1] + 2, Config.accent());
         }
         ctx.getMatrices().pop();
@@ -208,6 +209,17 @@ public final class Hud {
             if (!rows.isEmpty() || editing) {
                 element(ctx, Module.ITEM_COOLDOWN, w / 2f - lastWidth(Module.ITEM_COOLDOWN) / 2f, h * 0.64f,
                         () -> cooldowns(ctx, rows));
+            }
+        }
+        if (Module.TIMER.enabled && !Extras.timeLeft().isEmpty()) {
+            List<String> timer = List.of("Таймер " + Extras.timeLeft());
+            element(ctx, Module.TIMER, w / 2f - lastWidth(Module.TIMER) / 2f, 26, () -> card(ctx, Module.TIMER, timer));
+        }
+        if (Module.PICKUP_LOG.enabled) {
+            List<Extras.Pickup> picked = Extras.recent();
+            if (!picked.isEmpty() || editing) {
+                element(ctx, Module.PICKUP_LOG, w - lastWidth(Module.PICKUP_LOG) - 4, h * 0.68f,
+                        () -> pickups(ctx, picked));
             }
         }
         if (Module.POTIONS.enabled) {
@@ -318,7 +330,30 @@ public final class Hud {
         if (Module.ONLINE.enabled && client.getNetworkHandler() != null) {
             lines.add("Онлайн: " + client.getNetworkHandler().getPlayerList().size());
         }
+        if (Module.DAY_TIMER.enabled && client.world.getRegistryKey().getValue().getPath().equals("overworld")) {
+            long day = client.world.getTimeOfDay() % 24000;
+            boolean night = day >= 13000 && day < 23000;
+            long left = (night ? 23000 - day : day < 13000 ? 13000 - day : 37000 - day) / 20;
+            lines.add(String.format(night ? "До утра %d:%02d" : "До ночи %d:%02d", left / 60, left % 60));
+        }
         return lines;
+    }
+
+    private static int[] pickups(DrawContext ctx, List<Extras.Pickup> picked) {
+        Module m = Module.PICKUP_LOG;
+        if (picked.isEmpty()) return card(ctx, m, List.of(m.title));
+        int width = 0;
+        for (Extras.Pickup pickup : picked) width = Math.max(width, Ui.width("+" + pickup.count + " " + pickup.name));
+        width += 32;
+        int y = 0;
+        for (Extras.Pickup pickup : picked) {
+            Ui.round(ctx, 0, y, width, 18, 6, back(m));
+            ctx.drawItem(pickup.stack, 3, y + 1);
+            Ui.draw(ctx, "+" + pickup.count, 23, y + 5, Config.of(m));
+            Ui.draw(ctx, pickup.name, 23 + Ui.width("+" + pickup.count + " "), y + 5, 0xFFFFFFFF);
+            y += 20;
+        }
+        return new int[]{width, y - 2};
     }
 
     /** Название, таймер и справа значок предмета. */
@@ -476,6 +511,7 @@ public final class Hud {
                 binding.isPressed() ? 1f : 0f, 22f, dt);
         KEYS.put(binding.getTranslationKey(), press);
         Ui.round(ctx, x, y, width, 20, 5, Anim.mix(back(m), Config.of(m), press));
+        Snow.cap(ctx, x, y, width);
         Ui.center(ctx, label, x + width / 2, y + 6, 0xFFFFFFFF);
     }
 
@@ -528,6 +564,7 @@ public final class Hud {
             Ui.draw(ctx, String.format("%.1f HP", health), 7, 17, 0xFFBBBBCC);
             Ui.round(ctx, 7, 28, 106, 3, 1.5f, 0x40FFFFFF);
             Ui.round(ctx, 7, 28, 106 * healthShow, 3, 1.5f, Config.of(m));
+            Snow.cap(ctx, 0, 0, 120);
             ctx.getMatrices().pop();
             return new int[]{120, 34};
         });

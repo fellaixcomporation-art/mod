@@ -86,6 +86,9 @@ public enum Module {
     FOOD_ALERT("Напоминание о еде", Category.UTIL, false),
     FULL_INV("Инвентарь заполнен", Category.UTIL, false),
     COPY_COORDS("Копировать XYZ (H)", Category.UTIL, true),
+    PICKUP_LOG("Что подобрано", Category.UTIL, false),
+    TIMER("Таймер", Category.UTIL, false, "1 мин", "5 мин", "10 мин", "30 мин"),
+    DAY_TIMER("Время до ночи", Category.UTIL, false),
     INV_MANAGER("Менеджер инвентаря", Category.UTIL, true),
     FPS_BOOST("Буст FPS", Category.UTIL, false, "Мягкий", "Сильный", "Максимум"),
     FULLBRIGHT("Fullbright", Category.UTIL, true),
@@ -140,7 +143,7 @@ public enum Module {
     public Module owner() {
         return switch (this) {
             case FPS, PING, CLOCK -> WATERMARK;
-            case BIOME, MEMORY, HAND_ITEM, SESSION, STOPWATCH, LIGHT_INFO, SUPPLIES, ONLINE -> SPEED;
+            case BIOME, MEMORY, HAND_ITEM, SESSION, STOPWATCH, LIGHT_INFO, SUPPLIES, ONLINE, DAY_TIMER -> SPEED;
             default -> this;
         };
     }
