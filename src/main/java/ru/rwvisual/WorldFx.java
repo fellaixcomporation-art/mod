@@ -172,7 +172,7 @@ public final class WorldFx {
         Vec3d feet = who.getLerpedPos(tickDelta);
         float body = net.minecraft.util.math.MathHelper.lerpAngleDegrees(tickDelta, who.prevBodyYaw, who.bodyYaw);
         float head = net.minecraft.util.math.MathHelper.lerpAngleDegrees(tickDelta, who.prevHeadYaw, who.headYaw);
-        float headYaw = (float) Math.toRadians(-net.minecraft.util.math.MathHelper.wrapDegrees(head - body));
+        float headYaw = (float) Math.toRadians(net.minecraft.util.math.MathHelper.wrapDegrees(head - body));
         float pitch = (float) Math.toRadians(who.getPitch(tickDelta));
         double a = Math.toRadians(body);
         Vec3d forward = new Vec3d(-Math.sin(a), 0, Math.cos(a));
