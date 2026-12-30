@@ -52,6 +52,18 @@ public final class Snow {
         ctx.getMatrices().pop();
     }
 
+    /** Значок тележки для кнопки магазина. */
+    public static void cart(DrawContext ctx, int cx, int cy, int color) {
+        ctx.fill(cx - 7, cy - 5, cx - 4, cy - 4, color);
+        ctx.fill(cx - 5, cy - 4, cx - 4, cy + 3, color);
+        ctx.fill(cx - 4, cy - 3, cx + 7, cy - 2, color);
+        ctx.fill(cx + 6, cy - 2, cx + 7, cy, color);
+        ctx.fill(cx + 5, cy, cx + 6, cy + 2, color);
+        ctx.fill(cx - 4, cy + 2, cx + 5, cy + 3, color);
+        ctx.fill(cx - 4, cy + 4, cx - 2, cy + 6, color);
+        ctx.fill(cx + 2, cy + 4, cx + 4, cy + 6, color);
+    }
+
     /** Значок-снежинка для кнопки. */
     public static void icon(DrawContext ctx, int cx, int cy, int color) {
         ctx.fill(cx - 6, cy, cx + 7, cy + 1, color);

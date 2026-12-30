@@ -135,6 +135,9 @@ public final class WorldFx {
                 wings(feet, player.bodyYaw, now);
             }
         }
+        // косметика из магазина; от первого лица - только то, что летает вокруг
+        if (!hidden) cosmetics(player, tickDelta, firstPerson);
+        if (Clone.get() != null) cosmetics(Clone.get(), tickDelta, false);
         // на клоне украшения видно и от первого лица
         if (Clone.get() != null) {
             Vec3d at = Clone.get().getLerpedPos(tickDelta);
@@ -159,6 +162,35 @@ public final class WorldFx {
         }
         // модели блоков рисуются после своих фигур: у них другие слои
         ghosts(client, matrices, consumers);
+    }
+
+    private static void cosmetics(net.minecraft.client.network.AbstractClientPlayerEntity who, float tickDelta,
+                                  boolean firstPerson) {
+        if (Cosmetics.EQUIPPED.isEmpty()) return;
+        net.minecraft.entity.EntityPose pose = who.getPose();
+        if (pose != net.minecraft.entity.EntityPose.STANDING && pose != net.minecraft.entity.EntityPose.CROUCHING) return;
+        Vec3d feet = who.getLerpedPos(tickDelta);
+        float body = net.minecraft.util.math.MathHelper.lerpAngleDegrees(tickDelta, who.prevBodyYaw, who.bodyYaw);
+        float head = net.minecraft.util.math.MathHelper.lerpAngleDegrees(tickDelta, who.prevHeadYaw, who.headYaw);
+        float headYaw = (float) Math.toRadians(-net.minecraft.util.math.MathHelper.wrapDegrees(head - body));
+        float pitch = (float) Math.toRadians(who.getPitch(tickDelta));
+        double a = Math.toRadians(body);
+        Vec3d forward = new Vec3d(-Math.sin(a), 0, Math.cos(a));
+        Vec3d right = new Vec3d(-Math.cos(a), 0, -Math.sin(a));
+        double unit = 0.9375 / 16.0;
+        float time = System.currentTimeMillis() % 100000 / 1000f;
+        Cosmetics.Sink sink = (corners, color) -> {
+            for (float[] c : corners) {
+                vertex(feet.add(right.x * c[0] * unit + forward.x * c[2] * unit, c[1] * unit,
+                        right.z * c[0] * unit + forward.z * c[2] * unit), color);
+            }
+        };
+        fade = 1f;
+        for (String id : Cosmetics.EQUIPPED) {
+            Cosmetics.Item item = Cosmetics.byId(id);
+            if (item == null || firstPerson && item.slot != Cosmetics.Slot.AROUND) continue;
+            Cosmetics.build(item, time, headYaw, pitch, who.isInSneakingPose() ? 3f : 0f, sink);
+        }
     }
 
     private static void vertex(Vec3d p, int color) {

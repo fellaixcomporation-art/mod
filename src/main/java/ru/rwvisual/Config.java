@@ -51,6 +51,12 @@ public final class Config {
             if (json.has("color")) color = Math.max(-1, Math.min(COLORS.length - 1, json.get("color").getAsInt()));
             if (json.has("themeRgb")) themeRgb = json.get("themeRgb").getAsInt();
             if (json.has("background")) background = json.get("background").getAsInt();
+            if (json.has("cosmetics")) {
+                Cosmetics.EQUIPPED.clear();
+                for (com.google.gson.JsonElement element : json.getAsJsonArray("cosmetics")) {
+                    Cosmetics.EQUIPPED.add(element.getAsString());
+                }
+            }
             if (json.has("english")) english = json.get("english").getAsBoolean();
             if (json.has("schematic")) Schematics.placed = json.get("schematic").getAsString();
             if (json.has("schematicAt")) {
@@ -98,6 +104,8 @@ public final class Config {
                     m.option = Math.floorMod(json.get(m.name() + ".opt").getAsInt(), m.options.length);
                 }
             }
+            // клон не включается сам после запуска игры
+            Module.CLONE.enabled = false;
         } catch (Exception e) {
             System.err.println("[MinusVisual] Не удалось прочитать настройки: " + e);
         }
@@ -108,6 +116,7 @@ public final class Config {
         json.addProperty("color", color);
         json.addProperty("themeRgb", themeRgb);
         json.addProperty("english", english);
+        json.add("cosmetics", new Gson().toJsonTree(Cosmetics.EQUIPPED));
         json.addProperty("background", background);
         json.addProperty("skin", Skins.selected);
         json.addProperty("skinSlim", Skins.slim);

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "rwvisual",
-  "version": "3.7.0",
+  "version": "4.0.0",
   "name": "MinusVisual",
   "description": "Визуалы и утилиты. Меню: правый Shift, зум: C.",
   "environment": "client",

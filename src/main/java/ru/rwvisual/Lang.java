@@ -8,6 +8,16 @@ public final class Lang {
     private static final Map<String, String> EXACT = new HashMap<>();
     /** Куски строк, в которых есть числа или названия. */
     private static final String[][] PARTS = {
+            {"[MinusVisual] Таймер закончился", "[MinusVisual] Timer is up"},
+            {"Что подобрано", "Pickup log"},
+            {"Косметика", "Cosmetics"},
+            {"Магазин", "Shop"},
+            {"Снять всё", "Remove all"},
+            {"Страница ", "Page "},
+            {"Время до ночи", "Time until night"},
+            {"До утра ", "Until day "},
+            {"До ночи ", "Until night "},
+            {"Таймер", "Timer"},
             {"Перезарядка предметов", "Item cooldowns"},
             {"Онлайн сервера", "Server online"},
             {"Выключить снег", "Turn snow off"},

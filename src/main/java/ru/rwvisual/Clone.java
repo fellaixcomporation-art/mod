@@ -24,7 +24,13 @@ public final class Clone {
 
     public static void tick(MinecraftClient client) {
         ClientPlayerEntity player = client.player;
-        if (copy != null && (client.world == null || copy.getWorld() != client.world)) copy = null;
+        // клон появляется только по нажатию: после смены мира и перезахода он выключен
+        if (client.world == null) Module.CLONE.enabled = false;
+        if (copy != null && (client.world == null || copy.getWorld() != client.world)) {
+            copy = null;
+            Module.CLONE.enabled = false;
+            Config.save();
+        }
         if (player == null || client.world == null) return;
         if (Module.CLONE.enabled && copy == null) {
             // своё UUID, чтобы игра не путала копию с самим игроком; скин берём у игрока
