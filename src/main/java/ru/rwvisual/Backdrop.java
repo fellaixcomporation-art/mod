@@ -7,10 +7,17 @@ public final class Backdrop {
     public static final String[] NAMES = {"Холмы", "Звёзды", "Закат", "Сияние", "Снег",
             "Матрица", "Океан", "Неон", "Пузыри", "Город"};
 
+    private static final int SNOWY = 4;
+
+    /** Снежный режим временно заменяет выбранный фон. */
+    public static int current() {
+        return Snow.on() ? SNOWY : Math.floorMod(Config.background, NAMES.length);
+    }
+
     public static void render(DrawContext ctx, int w, int h) {
         double t = System.currentTimeMillis() / 1000.0 % 100000;
         int accent = Config.accent();
-        switch (Math.floorMod(Config.background, NAMES.length)) {
+        switch (current()) {
             case 1 -> {
                 ctx.fillGradient(0, 0, w, h, 0xFF02020A, Anim.mix(0xFF02020A, accent, 0.18f));
                 stars(ctx, w, h, t, 220, 1.0);

@@ -89,18 +89,27 @@ public class MainMenuScreen extends Screen {
 
         Ui.draw(ctx, "Minecraft 1.21.4", 8, height - 14, 0xFF8C8AA0);
         Ui.draw(ctx, "Классическое меню", 100, height - 14, 0xFF8C8AA0);
+        // переключатель снежного режима справа вверху
+        boolean onSnow = inside(mouseX, mouseY, width - 34, 8, 24, 24);
+        Ui.round(ctx, width - 35, 7, 26, 26, 13, Config.accent());
+        Ui.round(ctx, width - 34, 8, 24, 24, 12, Snow.on() || onSnow ? Anim.mix(0xF0151320, Config.accent(), 0.8f) : 0xF0151320);
+        Snow.icon(ctx, width - 22, 20, 0xFFFFFFFF);
+        Snow.cap(ctx, width - 34, 9, 24);
+        if (onSnow) {
+            String tip = Snow.on() ? "Выключить снег" : "Снежный режим";
+            Ui.draw(ctx, tip, width - 40 - Ui.width(tip), 16, 0xFFFFFFFF);
+        }
         // выбор фона справа внизу
         ctx.getMatrices().push();
         ctx.getMatrices().translate(0f, 0f, 300f);
-        button(ctx, 10, width - 118, height - 30, 104, "Фон: " + Backdrop.NAMES[Math.floorMod(Config.background,
-                Backdrop.NAMES.length)], mouseX, mouseY, dt);
+        button(ctx, 10, width - 118, height - 30, 104, "Фон: " + Backdrop.NAMES[Backdrop.current()], mouseX, mouseY, dt);
         if (picking) {
             Ui.round(ctx, width - 178, height - 142, 170, 106, 10, 0xF0121119);
             for (int i = 0; i < Backdrop.NAMES.length; i++) {
                 int px = width - 172 + i % 2 * 81;
                 int py = height - 137 + i / 2 * 20;
                 boolean over = inside(mouseX, mouseY, px, py, 77, 17);
-                Ui.round(ctx, px, py, 77, 17, 6, i == Config.background ? Config.accent()
+                Ui.round(ctx, px, py, 77, 17, 6, i == Backdrop.current() ? Config.accent()
                         : over ? 0xFF3A3650 : 0xFF232033);
                 Ui.center(ctx, Backdrop.NAMES[i], px + 38, py + 4, 0xFFFFFFFF);
             }
@@ -116,6 +125,7 @@ public class MainMenuScreen extends Screen {
         float grow = hover[id] * 4f;
         Ui.round(ctx, x - 1, y - 1, w + 2 + grow, 24, 11, Config.alpha(color, 0.9f));
         Ui.round(ctx, x, y, w + grow, 22, 10, Anim.mix(0xF0151320, color, 0.18f + 0.75f * hover[id]));
+        Snow.cap(ctx, x, y, (int) (w + grow));
         Ui.center(ctx, text, (int) (x + (w + grow) / 2), y + 7, 0xFFFFFFFF);
     }
 
@@ -129,11 +139,16 @@ public class MainMenuScreen extends Screen {
             for (int i = 0; i < Backdrop.NAMES.length; i++) {
                 if (inside(mx, my, width - 172 + i % 2 * 81, height - 137 + i / 2 * 20, 77, 17)) {
                     Config.background = i;
+                    Module.SNOW.enabled = false;
                     Config.save();
                     return true;
                 }
             }
             picking = false;
+            return true;
+        }
+        if (inside(mx, my, width - 34, 8, 24, 24)) {
+            Snow.toggle();
             return true;
         }
         if (inside(mx, my, width - 118, height - 30, 104, 22)) {

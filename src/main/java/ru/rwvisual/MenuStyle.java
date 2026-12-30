@@ -25,6 +25,7 @@ public final class MenuStyle {
         boolean lit = enabled && over;
         Ui.round(ctx, x, y, w, h, 9, Config.alpha(color, enabled ? 0.9f : 0.3f));
         Ui.round(ctx, x + 1, y + 1, w - 2, h - 2, 8, Anim.mix(0xF0151320, color, lit ? 0.85f : 0.18f));
+        Snow.cap(ctx, x, y, w);
         Ui.center(ctx, Ui.trim(text, w - 6), x + w / 2, y + (h - 8) / 2, enabled ? 0xFFFFFFFF : 0xFF77758A);
     }
 }

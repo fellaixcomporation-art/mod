@@ -105,9 +105,10 @@ public class MenuScreen extends Screen {
         ctx.getMatrices().translate(0f, slide * 30f, 0f);
         int x = left();
         int y = top();
-        Ui.center(ctx, "✦ MinusVisual 3.5", width / 2, y - 14, 0xFFFFFFFF);
+        Ui.center(ctx, "✦ MinusVisual 3.7", width / 2, y - 14, 0xFFFFFFFF);
         Ui.round(ctx, x - 1, y - 1, W + 2, H + 2, 13, Config.alpha(Config.accent(), 0.35f));
         Ui.round(ctx, x, y, W, H, 12, 0xF5100F18);
+        Snow.cap(ctx, x, y, W);
 
         for (int i = 0; i < TABS.length; i++) {
             boolean active = search.isEmpty() ? i == tab : tab == MARKS && i == MARKS;
@@ -151,6 +152,7 @@ public class MenuScreen extends Screen {
             Ui.round(ctx, dx + i * 18, y + H + 10, 12, 12, 6, Config.COLORS[i]);
         }
         ctx.getMatrices().pop();
+        Snow.fall(ctx, width, height, 130);
     }
 
     private void cards(DrawContext ctx, int mouseX, int mouseY, float dt) {
@@ -167,6 +169,7 @@ public class MenuScreen extends Screen {
             ctx.getMatrices().push();
             ctx.getMatrices().translate(0f, (1f - enter) * 14f, 0f);
             Ui.round(ctx, cx, cy, CARD_W, CARD_H, 8, Anim.mix(0xFF1A1826, 0xFF262338, hovered[id]));
+            Snow.cap(ctx, cx, cy, CARD_W);
             Ui.draw(ctx, Ui.trim(m.title, CARD_W - 40), cx + 8, cy + 6, m.enabled ? 0xFFFFFFFF : 0xFF9C9AAE);
 
             boolean onButton = inside(mouseX, mouseY, cx + 6, cy + 19, 74, 14);

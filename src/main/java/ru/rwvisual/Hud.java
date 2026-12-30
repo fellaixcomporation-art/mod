@@ -128,6 +128,7 @@ public final class Hud {
         if (size != null) {
             LAST[id] = new float[]{size[0], size[1]};
             BOUNDS[id] = new float[]{x, y, size[0] * scale, size[1] * scale};
+            Snow.cap(ctx, 0, 0, size[0]);
             if (editing) outline(ctx, -2, -2, size[0] + 2, size[1] + 2, Config.accent());
         }
         ctx.getMatrices().pop();
@@ -202,6 +203,13 @@ public final class Hud {
         if (!info.isEmpty()) element(ctx, Module.SPEED, 4, 44, () -> card(ctx, Module.SPEED, info));
         if (Module.COORDS.enabled) element(ctx, Module.COORDS, 4, 23, () -> coords(ctx, client, player));
 
+        if (Module.ITEM_COOLDOWN.enabled) {
+            List<Cooldowns.Row> rows = Cooldowns.rows(player, tickDelta);
+            if (!rows.isEmpty() || editing) {
+                element(ctx, Module.ITEM_COOLDOWN, w / 2f - lastWidth(Module.ITEM_COOLDOWN) / 2f, h * 0.64f,
+                        () -> cooldowns(ctx, rows));
+            }
+        }
         if (Module.POTIONS.enabled) {
             List<String> potions = new ArrayList<>();
             for (StatusEffectInstance effect : player.getStatusEffects()) {
@@ -307,7 +315,29 @@ public final class Hud {
             long s = (System.currentTimeMillis() - START) / 1000;
             lines.add(String.format("Сессия %02d:%02d:%02d", s / 3600, s / 60 % 60, s % 60));
         }
+        if (Module.ONLINE.enabled && client.getNetworkHandler() != null) {
+            lines.add("Онлайн: " + client.getNetworkHandler().getPlayerList().size());
+        }
         return lines;
+    }
+
+    /** Название, таймер и справа значок предмета. */
+    private static int[] cooldowns(DrawContext ctx, List<Cooldowns.Row> rows) {
+        Module m = Module.ITEM_COOLDOWN;
+        if (rows.isEmpty()) return card(ctx, m, List.of(m.title));
+        int names = 0;
+        for (Cooldowns.Row row : rows) names = Math.max(names, Ui.width(row.stack().getName().getString()));
+        int width = names + 74;
+        int y = 0;
+        for (Cooldowns.Row row : rows) {
+            Ui.round(ctx, 0, y, width, 20, 6, back(m));
+            Ui.draw(ctx, row.stack().getName().getString(), 7, y + 6, 0xFFFFFFFF);
+            Ui.draw(ctx, row.time(), width - 24 - Ui.width(row.time()), y + 6, Config.of(m));
+            ctx.drawItem(row.stack(), width - 20, y + 2);
+            Ui.round(ctx, 6, y + 17, Math.max(2f, (width - 32) * row.left()), 1.5f, 0.7f, Config.of(m));
+            y += 23;
+        }
+        return new int[]{width, y - 3};
     }
 
     /** Компактная строка координат с пересчётом ад/мир. */

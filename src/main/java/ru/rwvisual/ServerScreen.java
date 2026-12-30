@@ -139,6 +139,7 @@ public class ServerScreen extends Screen {
         boolean over = hit.has(mx, my);
         Ui.round(ctx, x, y, w, h, 9, Config.alpha(color, 0.95f));
         Ui.round(ctx, x + 1, y + 1, w - 2, h - 2, 8, Anim.mix(0xF0151320, color, over ? 0.85f : 0.22f));
+        Snow.cap(ctx, x, y, w);
         String label = Ui.trim(text, (int) ((w - 8) / scale));
         ctx.getMatrices().push();
         ctx.getMatrices().translate(x + w / 2f, y + h / 2f - 4 * scale, 0f);
@@ -200,9 +201,9 @@ public class ServerScreen extends Screen {
 
         int rx = width - rightWidth - 8;
         int big = Math.min(44, (bottom - top - 8) / 2);
-        button(ctx, rx, top, rightWidth, big, "ИГРАТЬ", 1.8f, 0xFF34D399, mouseX, mouseY, this::play);
+        button(ctx, rx, top, rightWidth, big, "ИГРАТЬ", 1.8f, accent, mouseX, mouseY, this::play);
         button(ctx, rx, top + big + 8, rightWidth, big, deleting == selected && n > 0 ? "ТОЧНО?" : "УДАЛИТЬ", 1.8f,
-                0xFFF87171, mouseX, mouseY, this::delete);
+                accent, mouseX, mouseY, this::delete);
 
         // обычные кнопки перенесены вниз
         String[] names = {"Добавить", "Изменить", "По адресу", "Обновить", "Список", "Назад"};
@@ -241,6 +242,8 @@ public class ServerScreen extends Screen {
         boolean chosen = index == selected;
         Ui.round(ctx, x, y, w, h, 12, chosen ? Config.accent() : 0xFF35314A);
         Ui.round(ctx, x + 2, y + 2, w - 4, h - 4, 10, 0xF0151320);
+
+        Snow.cap(ctx, x, y, w);
 
         // значок сам покачивается и поворачивается
         ctx.getMatrices().push();

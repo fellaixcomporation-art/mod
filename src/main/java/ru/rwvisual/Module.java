@@ -2,6 +2,9 @@ package ru.rwvisual;
 
 /** Все функции клиента. options - варианты настройки (если есть). */
 public enum Module {
+    SNOW("Снежный режим", Category.HUD, false),
+    ONLINE("Онлайн сервера", Category.HUD, false),
+    ITEM_COOLDOWN("Перезарядка предметов", Category.HUD, false),
     MAIN_MENU("Своё главное меню", Category.HUD, true),
     HOTBAR("Хотбар клиента", Category.HUD, true, "Стекло", "Карточки", "Минимал"),
     WATERMARK("Ватермарка", Category.HUD, true),
@@ -137,7 +140,7 @@ public enum Module {
     public Module owner() {
         return switch (this) {
             case FPS, PING, CLOCK -> WATERMARK;
-            case BIOME, MEMORY, HAND_ITEM, SESSION, STOPWATCH, LIGHT_INFO, SUPPLIES -> SPEED;
+            case BIOME, MEMORY, HAND_ITEM, SESSION, STOPWATCH, LIGHT_INFO, SUPPLIES, ONLINE -> SPEED;
             default -> this;
         };
     }
