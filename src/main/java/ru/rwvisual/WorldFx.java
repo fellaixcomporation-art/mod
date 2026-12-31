@@ -58,7 +58,12 @@ public final class WorldFx {
 
     public static void hit(LivingEntity target) {
         if (!Module.HIT_PARTICLES.enabled) return;
-        Vec3d pos = target.getPos().add(0, target.getHeight() / 2, 0);
+        burst(target.getPos().add(0, target.getHeight() / 2, 0));
+    }
+
+    /** Эффект удара в заданной точке (нужен и мастерской). */
+    public static void burst(Vec3d pos) {
+        if (!Module.HIT_PARTICLES.enabled) return;
         long now = System.currentTimeMillis();
         if (Module.HIT_PARTICLES.option == 2) {
             HITS.add(new Point(pos, now));
@@ -195,13 +200,18 @@ public final class WorldFx {
         }
     }
 
-    /** Показ визуалов в мастерской: персонаж стоит в начале координат. */
-    public static void preview(VertexConsumer target, Matrix4f transform, Vec3d right) {
+    private static void begin(VertexConsumer target, Matrix4f transform, Vec3d right) {
         buffer = target;
         matrix = transform;
         cam = Vec3d.ZERO;
         camRight = right;
         camUp = new Vec3d(0, 1, 0);
+        fade = 1f;
+    }
+
+    /** Мастерская: то, что остаётся на полу и в воздухе вокруг. */
+    public static void previewGround(VertexConsumer target, Matrix4f transform, Vec3d right) {
+        begin(target, transform, right);
         long now = System.currentTimeMillis();
         Vec3d feet = Vec3d.ZERO;
         // шлейф тянется за спину, будто персонаж бежит
@@ -211,6 +221,14 @@ public final class WorldFx {
         rings(now);
         ambient(feet, now);
         sakura(feet, now);
+        fade = 1f;
+    }
+
+    /** Мастерская: украшения на своём персонаже. */
+    public static void previewSelf(VertexConsumer target, Matrix4f transform, Vec3d right) {
+        begin(target, transform, right);
+        long now = System.currentTimeMillis();
+        Vec3d feet = Vec3d.ZERO;
         orbit(feet, now);
         aura(feet, now);
         helix(feet, now);
@@ -218,6 +236,17 @@ public final class WorldFx {
         head(feet, 1.8);
         starsRing(feet, 1.8, now);
         wings(feet, 0f, now);
+        fade = 1f;
+    }
+
+    /** Мастерская: эффекты на противнике. */
+    public static void previewEnemy(VertexConsumer target, Matrix4f transform, Vec3d right, boolean alive) {
+        begin(target, transform, right);
+        long now = System.currentTimeMillis();
+        sparks(now);
+        beams(now);
+        bolts(now);
+        if (alive && Module.TARGET_RING.enabled) targetRing(Vec3d.ZERO, 0.6, 1.8, now);
         fade = 1f;
     }
 

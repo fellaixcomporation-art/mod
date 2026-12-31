@@ -617,17 +617,7 @@ public final class Hud {
 
     private static void center(DrawContext ctx, MinecraftClient client, ClientPlayerEntity player, int w, int h) {
         if (Module.HIT_MARKER.enabled && System.currentTimeMillis() - Effects.lastHit < 250) {
-            Module m = Module.HIT_MARKER;
-            int color = m.color < 0 ? 0xFFFFFFFF : Config.of(m);
-            ctx.getMatrices().push();
-            ctx.getMatrices().translate(w / 2f, h / 2f, 0f);
-            ctx.getMatrices().scale(m.size, m.size, 1f);
-            for (int i = 4; i < 9; i++) {
-                for (int sx = -1; sx <= 1; sx += 2) {
-                    for (int sy = -1; sy <= 1; sy += 2) ctx.fill(sx * i, sy * i, sx * i + 1, sy * i + 1, color);
-                }
-            }
-            ctx.getMatrices().pop();
+            marker(ctx, w / 2f, h / 2f);
         }
         if (Module.COOLDOWN.enabled) {
             float charge = player.getAttackCooldownProgress(0f);
@@ -655,6 +645,20 @@ public final class Hud {
             Crosshairs.draw(ctx, m.option, -7, -7, 1, Config.alpha(color, m.alpha));
             ctx.getMatrices().pop();
         }
+    }
+
+    static void marker(DrawContext ctx, float x, float y) {
+        Module m = Module.HIT_MARKER;
+        int color = m.color < 0 ? 0xFFFFFFFF : Config.of(m);
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(x, y, 0f);
+        ctx.getMatrices().scale(m.size, m.size, 1f);
+        for (int i = 4; i < 9; i++) {
+            for (int sx = -1; sx <= 1; sx += 2) {
+                for (int sy = -1; sy <= 1; sy += 2) ctx.fill(sx * i, sy * i, sx * i + 1, sy * i + 1, color);
+            }
+        }
+        ctx.getMatrices().pop();
     }
 
     private static void screenEdges(DrawContext ctx, ClientPlayerEntity player, int w, int h) {
@@ -713,9 +717,14 @@ public final class Hud {
         float appear = Anim.easeOut((System.currentTimeMillis() - targetSince) / 250f);
         int size = (int) (Math.max(8, Math.min(60, 0.45 * screen.scale() / screen.depth()))
                 * (1.8f - 0.8f * appear) * m.size);
+        squareShape(ctx, screen.x(), screen.y(), size);
+    }
+
+    static void squareShape(DrawContext ctx, float x, float y, int size) {
+        Module m = Module.TARGET_SQUARE;
         double time = System.currentTimeMillis() / 1000.0 * m.speed;
         ctx.getMatrices().push();
-        ctx.getMatrices().translate(screen.x(), screen.y(), 0f);
+        ctx.getMatrices().translate(x, y, 0f);
         if (m.option != 1) {
             float angle = (float) (time * 90 % 360 + Math.sin(time * 2) * 25);
             ctx.getMatrices().multiply(RotationAxis.POSITIVE_Z.rotationDegrees(angle));
