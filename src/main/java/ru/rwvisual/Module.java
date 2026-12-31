@@ -43,6 +43,7 @@ public enum Module {
     METEORS("Метеоры в небе", Category.VISUAL, false),
     TOP_LINE("Радужная полоса сверху", Category.VISUAL, false),
     MOTION_BLUR("Моушен блюр", Category.VISUAL, false),
+    CUSTOM_SKY("Своё небо", Category.VISUAL, false),
     SAKURA("Лепестки сакуры", Category.VISUAL, false),
     STARS_RING("Звёздный круг над головой", Category.VISUAL, false),
     LOW_HP("Красные края при низком HP", Category.VISUAL, true),

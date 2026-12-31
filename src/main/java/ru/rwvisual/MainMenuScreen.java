@@ -31,6 +31,7 @@ public class MainMenuScreen extends Screen {
         list.add(new Item("Сетевая игра", () -> client.setScreen(new ServerScreen(this))));
         list.add(new Item("Realms", () -> client.setScreen(new RealmsMainScreen(this))));
         if (FabricLoader.getInstance().isModLoaded("modmenu")) list.add(new Item("Моды", this::openMods));
+        list.add(new Item("Мастерская", () -> client.setScreen(new WorkshopScreen(this))));
         list.add(new Item("Настройки игры", () -> client.setScreen(new OptionsScreen(this, client.options))));
         list.add(new Item("Выйти из игры", () -> client.scheduleStop()));
         return list;

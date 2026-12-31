@@ -14,6 +14,13 @@ public final class Config {
     public static int color = 0;
     public static int themeRgb = 0x8B5CF6;
     public static boolean english;
+    /** Своё небо и туман. */
+    public static int skyRgb = 0x6A3D8F;
+    public static int fogRgb = 0xF2915A;
+    public static float fogNear = 0.3f;
+    public static float fogFar = 1f;
+    public static boolean skyPaint = true;
+    public static boolean fogPaint = true;
     /** Номер фона меню. */
     public static int background;
     /** Свои команды на клавишах: код клавиши -> команда. */
@@ -57,6 +64,12 @@ public final class Config {
                     Cosmetics.EQUIPPED.add(element.getAsString());
                 }
             }
+            if (json.has("skyRgb")) skyRgb = json.get("skyRgb").getAsInt();
+            if (json.has("fogRgb")) fogRgb = json.get("fogRgb").getAsInt();
+            if (json.has("fogNear")) fogNear = json.get("fogNear").getAsFloat();
+            if (json.has("fogFar")) fogFar = json.get("fogFar").getAsFloat();
+            if (json.has("skyPaint")) skyPaint = json.get("skyPaint").getAsBoolean();
+            if (json.has("fogPaint")) fogPaint = json.get("fogPaint").getAsBoolean();
             if (json.has("english")) english = json.get("english").getAsBoolean();
             if (json.has("schematic")) Schematics.placed = json.get("schematic").getAsString();
             if (json.has("schematicAt")) {
@@ -116,6 +129,12 @@ public final class Config {
         json.addProperty("color", color);
         json.addProperty("themeRgb", themeRgb);
         json.addProperty("english", english);
+        json.addProperty("skyRgb", skyRgb);
+        json.addProperty("fogRgb", fogRgb);
+        json.addProperty("fogNear", fogNear);
+        json.addProperty("fogFar", fogFar);
+        json.addProperty("skyPaint", skyPaint);
+        json.addProperty("fogPaint", fogPaint);
         json.add("cosmetics", new Gson().toJsonTree(Cosmetics.EQUIPPED));
         json.addProperty("background", background);
         json.addProperty("skin", Skins.selected);

@@ -130,7 +130,7 @@ public final class WorldFx {
             aura(feet, now);
             helix(feet, now);
             gyro(feet, now);
-            starsRing(feet, player.getHeight(), now);
+            if (!firstPerson) starsRing(feet, player.getHeight(), now);
             footprints(player, feet, now);
             if (!firstPerson) {
                 head(feet, player.getHeight());
@@ -193,6 +193,32 @@ public final class WorldFx {
             if (item == null || firstPerson && item.slot != Cosmetics.Slot.AROUND) continue;
             Cosmetics.build(item, time, headYaw, pitch, who.isInSneakingPose() ? 3f : 0f, sink);
         }
+    }
+
+    /** Показ визуалов в мастерской: персонаж стоит в начале координат. */
+    public static void preview(VertexConsumer target, Matrix4f transform, Vec3d right) {
+        buffer = target;
+        matrix = transform;
+        cam = Vec3d.ZERO;
+        camRight = right;
+        camUp = new Vec3d(0, 1, 0);
+        long now = System.currentTimeMillis();
+        Vec3d feet = Vec3d.ZERO;
+        // шлейф тянется за спину, будто персонаж бежит
+        TRAIL.clear();
+        for (int i = 16; i >= 0; i--) TRAIL.add(new Point(new Vec3d(0, 0, -i * 0.12), now - i * 35L));
+        trail(feet, now, false);
+        rings(now);
+        ambient(feet, now);
+        sakura(feet, now);
+        orbit(feet, now);
+        aura(feet, now);
+        helix(feet, now);
+        gyro(feet, now);
+        head(feet, 1.8);
+        starsRing(feet, 1.8, now);
+        wings(feet, 0f, now);
+        fade = 1f;
     }
 
     private static void vertex(Vec3d p, int color) {
@@ -365,7 +391,7 @@ public final class WorldFx {
 
     private static void starsRing(Vec3d feet, double height, long now) {
         Module m = Module.STARS_RING;
-        if (!m.enabled || MinecraftClient.getInstance().options.getPerspective().isFirstPerson()) return;
+        if (!m.enabled) return;
         fade = m.alpha;
         for (int i = 0; i < 7; i++) {
             double a = now / 900.0 * m.speed + i * Math.PI * 2 / 7;

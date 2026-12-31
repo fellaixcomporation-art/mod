@@ -10,6 +10,13 @@ public final class Lang {
     private static final String[][] PARTS = {
             {"[MinusVisual] Таймер закончился", "[MinusVisual] Timer is up"},
             {"Что подобрано", "Pickup log"},
+            {"Чем левее ползунки, тем ближе туман", "Sliders to the left bring fog closer"},
+            {"Своё небо", "Custom sky"},
+            {"Цвет неба", "Sky color"},
+            {"Туман от", "Fog start"},
+            {"Туман до", "Fog end"},
+            {"Тяните мышкой, чтобы повернуть", "Drag to rotate"},
+            {"Мастерская", "Workshop"},
             {"Косметика", "Cosmetics"},
             {"Лепестки сакуры", "Sakura petals"},
             {"Звёздный круг над головой", "Star ring"},
