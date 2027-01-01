@@ -49,6 +49,8 @@ public final class WorldFx {
     /** Прозрачность текущего эффекта из настроек. */
     private static float fade = 1f;
     private static boolean left;
+    /** Ширина области с лепестками и частицами вокруг; в мастерской меньше. */
+    private static double area = 20;
     private static final java.util.Map<Long, Double> sides = new java.util.HashMap<>();
     private static final List<Schematics.Cell> GHOSTS = new ArrayList<>();
 
@@ -219,8 +221,10 @@ public final class WorldFx {
         for (int i = 16; i >= 0; i--) TRAIL.add(new Point(new Vec3d(0, 0, -i * 0.12), now - i * 35L));
         trail(feet, now, false);
         rings(now);
+        area = 6;
         ambient(feet, now);
         sakura(feet, now);
+        area = 20;
         fade = 1f;
     }
 
@@ -289,8 +293,64 @@ public final class WorldFx {
     }
 
     private static void glow(Vec3d p, double size, int color, float alpha) {
-        diamond(p, size * 2.4, Config.alpha(color, alpha * 0.25f));
-        diamond(p, size, Config.alpha(color, alpha));
+        disc(p, 0, size, Config.alpha(color, alpha), Config.alpha(color, alpha * 0.75f));
+        disc(p, size, size * 2.4, Config.alpha(color, alpha * 0.3f), Config.alpha(color, 0f));
+    }
+
+    /** Круг или кольцо, всегда повёрнутые к камере. */
+    private static void disc(Vec3d p, double inner, double outer, int in, int out) {
+        for (int i = 0; i < 12; i++) {
+            double a = Math.PI * 2 * i / 12;
+            double b = Math.PI * 2 * (i + 1) / 12;
+            quad(at(p, inner, a), at(p, outer, a), at(p, outer, b), at(p, inner, b), in, out, out, in);
+        }
+    }
+
+    private static Vec3d at(Vec3d p, double radius, double angle) {
+        return p.add(camRight.multiply(Math.cos(angle) * radius)).add(camUp.multiply(Math.sin(angle) * radius));
+    }
+
+    private static final int CRYSTAL = 0, ORB = 1, STAR = 2, HEART = 3, BUBBLE = 4;
+
+    private static void shape(int kind, Vec3d p, double size, int color, float alpha) {
+        int solid = Config.alpha(color, alpha);
+        if (kind == CRYSTAL) {
+            diamond(p, size, solid);
+        } else if (kind == STAR) {
+            int clear = Config.alpha(color, alpha * 0.15f);
+            for (int i = 0; i < 4; i++) {
+                double a = Math.PI / 2 * i;
+                quad(p, at(p, size * 0.45, a - Math.PI / 4), at(p, size * 2.2, a),
+                        at(p, size * 0.45, a + Math.PI / 4), solid, solid, clear, solid);
+            }
+        } else if (kind == HEART) {
+            Vec3d previous = heart(p, size, 0);
+            for (int i = 1; i <= 20; i++) {
+                Vec3d next = heart(p, size, Math.PI * 2 * i / 20);
+                quad(p, previous, next, p, solid, solid, solid, solid);
+                previous = next;
+            }
+        } else if (kind == BUBBLE) {
+            disc(p, size, size * 1.35, solid, solid);
+            disc(p, 0, size, Config.alpha(color, 0f), Config.alpha(color, alpha * 0.25f));
+        } else {
+            glow(p, size * 0.8, color, alpha);
+        }
+    }
+
+    private static Vec3d heart(Vec3d p, double size, double t) {
+        double s = Math.sin(t);
+        double x = s * s * s;
+        double y = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16.0;
+        return p.add(camRight.multiply(x * size * 1.7)).add(camUp.multiply(y * size * 1.7));
+    }
+
+    /** Цвет эффекта; со вторым цветом переливается по part (0..1 по кругу). */
+    private static int tint(Module m, double part) {
+        int first = Config.of(m);
+        if (m.color2 < 0) return first;
+        float t = (float) (0.5 - 0.5 * Math.cos(part * Math.PI * 2));
+        return Anim.mix(first, 0xFF000000 | m.color2, t);
     }
 
     private static void trail(Vec3d feet, long now, boolean firstPerson) {
@@ -310,11 +370,17 @@ public final class WorldFx {
         Point previous = null;
         for (Point point : TRAIL) {
             if (previous != null && !(firstPerson && point.pos().squaredDistanceTo(feet) < 1.0)) {
-                int a = Config.alpha(color, 0.6f * (1f - (now - previous.time()) / (float) life));
-                int b = Config.alpha(color, 0.6f * (1f - (now - point.time()) / (float) life));
-                Vec3d p = previous.pos();
-                Vec3d q = point.pos();
-                if (m.option == 0) {
+                float age = (now - point.time()) / (float) life;
+                int own = tint(m, age * 0.5);
+                int a = Config.alpha(own, 0.6f * (1f - (now - previous.time()) / (float) life));
+                int b = Config.alpha(own, 0.6f * (1f - age));
+                Vec3d p = previous.pos().add(0, m.lift, 0);
+                Vec3d q = point.pos().add(0, m.lift, 0);
+                if (m.option >= 3) {
+                    double wave = Math.sin(point.time() / 90.0) * 0.25;
+                    shape(m.option == 3 ? ORB : HEART, q.add(0, 0.7 + wave, 0), 0.05 * m.size, own,
+                            Math.max(0f, 1f - age));
+                } else if (m.option == 0) {
                     double top = 0.15 + 1.1 * m.size;
                     quad(p.add(0, 0.15, 0), q.add(0, 0.15, 0), q.add(0, top, 0), p.add(0, top, 0), a, b, b, a);
                 } else if (m.option == 1) {
@@ -341,8 +407,24 @@ public final class WorldFx {
         for (Point p : RINGS) {
             float t = (now - p.time()) / (float) life;
             double radius = 1.6 * m.size * Anim.easeOut(t);
-            ring(p.pos(), radius, 0.5 * m.size, Config.of(m), 0.9f * (1f - t));
-            if (m.option == 1) ring(p.pos(), radius * 0.6, 0.3 * m.size, Config.of(m), 0.7f * (1f - t));
+            Vec3d center = p.pos().add(0, m.lift, 0);
+            int color = tint(m, t * 0.5);
+            if (m.option == 3) {
+                for (int i = 0; i < 16; i++) {
+                    double a = Math.PI * 2 * i / 16;
+                    int bright = Config.alpha(tint(m, i / 16.0), 0.9f * (1f - t));
+                    int clear = Config.alpha(color, 0f);
+                    quad(around(center, radius * 0.45, a - 0.03), around(center, radius * 1.25, a),
+                            around(center, radius * 1.25, a), around(center, radius * 0.45, a + 0.03),
+                            clear, bright, bright, clear);
+                }
+            } else if (m.option == 4) {
+                ring(center, radius, radius, color, 0.7f * (1f - t));
+            } else {
+                ring(center, radius, 0.5 * m.size, color, 0.9f * (1f - t));
+                if (m.option >= 1) ring(center, radius * 0.66, 0.3 * m.size, tint(m, 0.5), 0.7f * (1f - t));
+                if (m.option == 2) ring(center, radius * 0.33, 0.2 * m.size, color, 0.6f * (1f - t));
+            }
         }
     }
 
@@ -362,7 +444,9 @@ public final class WorldFx {
                 int end = Config.alpha(color, 0f);
                 quad(pos.add(w), pos.subtract(w), tail.subtract(w), tail.add(w), head, head, end, end);
             } else {
-                glow(pos, 0.06 * m.size * (1f - t * 0.5f), color, 1f - t);
+                int kind = m.option == 3 ? STAR : m.option == 4 ? HEART : CRYSTAL;
+                int own = tint(m, (Math.abs(s.velocity().x) * 0.7) % 1.0);
+                shape(kind, pos.add(0, m.lift, 0), 0.06 * m.size * (1f - t * 0.5f), own, 1f - t);
             }
         }
         HITS.removeIf(p -> now - p.time() > life);
@@ -397,12 +481,12 @@ public final class WorldFx {
         Module m = Module.SAKURA;
         if (!m.enabled) return;
         fade = m.alpha;
-        int count = (int) (70 * m.amount);
+        int count = (int) ((area < 10 ? 24 : 70) * m.amount);
         double time = now / 1000.0 % 100000 * m.speed;
         for (int i = 0; i < count; i++) {
             // лепестки привязаны к сетке мира, а не к игроку, поэтому не тянутся за ним
-            double x = feet.x + wrap(i * 7.31 + Math.sin(time * 0.6 + i) * 0.8 - feet.x, 20);
-            double z = feet.z + wrap(i * 11.87 + Math.cos(time * 0.5 + i) * 0.8 - feet.z, 20);
+            double x = feet.x + wrap(i * 7.31 + Math.sin(time * 0.6 + i) * 0.8 - feet.x, area);
+            double z = feet.z + wrap(i * 11.87 + Math.cos(time * 0.5 + i) * 0.8 - feet.z, area);
             double y = feet.y + 6 - (time * (0.5 + i % 4 * 0.12) + i * 0.77) % 7;
             double turn = time * 2 + i;
             Vec3d p = new Vec3d(x, y, z);
@@ -424,8 +508,9 @@ public final class WorldFx {
         fade = m.alpha;
         for (int i = 0; i < 7; i++) {
             double a = now / 900.0 * m.speed + i * Math.PI * 2 / 7;
-            Vec3d p = around(feet.add(0, height + 0.35 + Math.sin(a * 2) * 0.04, 0), 0.55 * m.size, a);
-            glow(p, 0.045 * m.size, Config.of(m), 0.9f);
+            Vec3d p = around(feet.add(0, height + 0.35 + Math.sin(a * 2) * 0.04 + m.lift, 0), 0.55 * m.size, a);
+            int kind = m.option == 1 ? STAR : m.option == 2 ? CRYSTAL : m.option == 3 ? HEART : ORB;
+            shape(kind, p, 0.045 * m.size, tint(m, i / 7.0), 0.9f);
         }
     }
 
@@ -436,22 +521,44 @@ public final class WorldFx {
             return;
         }
         fade = m.alpha;
-        int wanted = (int) (60 * m.amount);
+        boolean small = area < 10;
+        double high = small ? 3 : 7;
+        int wanted = (int) ((small ? 18 : 60) * m.amount);
         while (FLIES.size() > wanted) FLIES.remove(FLIES.size() - 1);
         while (FLIES.size() < wanted) {
-            FLIES.add(feet.add((Math.random() - 0.5) * 20, Math.random() * 7, (Math.random() - 0.5) * 20));
+            FLIES.add(feet.add((Math.random() - 0.5) * area, Math.random() * high, (Math.random() - 0.5) * area));
         }
-        int color = Config.of(m);
         for (int i = 0; i < FLIES.size(); i++) {
             Vec3d base = FLIES.get(i);
-            if (base.squaredDistanceTo(feet) > 196) {
-                base = feet.add((Math.random() - 0.5) * 20, Math.random() * 7, (Math.random() - 0.5) * 20);
+            if (Math.abs(base.x - feet.x) > area / 2 || Math.abs(base.z - feet.z) > area / 2
+                    || Math.abs(base.y - feet.y) > high * 2) {
+                base = feet.add((Math.random() - 0.5) * area, Math.random() * high, (Math.random() - 0.5) * area);
                 FLIES.set(i, base);
             }
-            double time = now / 1000.0 * m.speed + i * 1.7;
-            double fall = m.option == 1 ? (time * 0.6) % 6 : -Math.sin(time * 0.8) * 0.4;
-            Vec3d pos = base.add(Math.sin(time) * 0.4, -fall, Math.cos(time * 0.7) * 0.4);
-            glow(pos, 0.035 * m.size, color, 0.55f + 0.35f * (float) Math.sin(time * 2));
+            double time = now / 1000.0 % 100000 * m.speed + i * 1.7;
+            double x = Math.sin(time * 0.6) * 0.35;
+            double z = Math.cos(time * 0.45) * 0.35;
+            double y;
+            float alpha;
+            if (m.option == 0 || m.option == 2) {
+                // висят на месте и плавно разгораются и гаснут
+                y = Math.sin(time * 0.7) * 0.3;
+                alpha = 0.55f + 0.35f * (float) Math.sin(time * 0.9);
+            } else {
+                // снег падает, пузыри и пепел поднимаются; у краёв пути плавно исчезают
+                double part = (time * (m.option == 1 ? 0.14 : 0.1) + i * 0.137) % 1.0;
+                y = (m.option == 1 ? 1 - part : part) * high - base.y + feet.y;
+                alpha = (float) Math.min(1, Math.sin(part * Math.PI) * 2.5);
+            }
+            Vec3d pos = base.add(x, y, z).add(0, m.lift, 0);
+            int color = tint(m, i * 0.13);
+            switch (m.option) {
+                case 1 -> disc(pos, 0, 0.035 * m.size, Config.alpha(color, alpha), Config.alpha(color, alpha * 0.4f));
+                case 2 -> shape(STAR, pos, 0.035 * m.size, color, alpha);
+                case 3 -> shape(BUBBLE, pos, 0.06 * m.size, color, alpha * 0.8f);
+                case 4 -> glow(pos, 0.018 * m.size, color, alpha);
+                default -> glow(pos, 0.03 * m.size, color, alpha);
+            }
         }
     }
 
@@ -459,19 +566,50 @@ public final class WorldFx {
         if (Module.HALO.enabled) {
             Module m = Module.HALO;
             fade = m.alpha;
-            ring(feet.add(0, height + 0.35, 0), 0.35 * m.size, 0.12, Config.of(m), 0.9f);
+            long now = System.currentTimeMillis();
+            Vec3d center = feet.add(0, height + 0.35 + m.lift, 0);
+            double radius = 0.35 * m.size;
+            if (m.option == 2) {
+                for (int i = 0; i < 24; i++) {
+                    double a = Math.PI * 2 * i / 24 + now % 100000 / 2000.0 * m.speed;
+                    double b = a + Math.PI * 2 / 24;
+                    double peak = i % 3 == 1 ? 0.2 : 0.07;
+                    int color = Config.alpha(tint(m, i / 24.0), 0.9f);
+                    quad(around(center, radius, a), around(center, radius, b),
+                            around(center.add(0, i % 3 == 0 ? peak : 0.07, 0), radius, b),
+                            around(center.add(0, peak, 0), radius, a), color, color, color, color);
+                }
+            } else if (m.option == 3) {
+                for (int i = 0; i < 12; i++) {
+                    double a = Math.PI * 2 * i / 12 + now % 100000 / 700.0 * m.speed;
+                    shape(STAR, around(center.add(0, Math.sin(a * 3) * 0.04, 0), radius, a), 0.025 * m.size,
+                            tint(m, i / 12.0), 0.95f);
+                }
+            } else {
+                ring(center, radius, 0.12, tint(m, now % 4000 / 4000.0), 0.9f);
+                if (m.option == 1) ring(center.add(0, 0.14, 0), radius * 0.65, 0.08, tint(m, 0.5), 0.8f);
+            }
         }
         if (Module.CHINA_HAT.enabled) {
             Module m = Module.CHINA_HAT;
             fade = m.alpha;
-            Vec3d rim = feet.add(0, height - 0.02, 0);
-            Vec3d tip = feet.add(0, height + 0.32, 0);
-            int center = Config.alpha(Config.of(m), 0.9f);
-            int edge = Config.alpha(Config.of(m), 0.35f);
-            for (int i = 0; i < 40; i++) {
-                Vec3d a = around(rim, 0.6 * m.size, Math.PI * 2 * i / 40);
-                Vec3d b = around(rim, 0.6 * m.size, Math.PI * 2 * (i + 1) / 40);
-                quad(tip, a, b, tip, center, edge, edge, center);
+            double tall = m.option == 1 ? 0.14 : m.option == 2 ? 0.65 : 0.32;
+            double radius = (m.option == 1 ? 0.75 : 0.6) * m.size;
+            Vec3d rim = feet.add(0, height - 0.02 + m.lift, 0);
+            Vec3d tip = rim.add(0, tall + 0.02, 0);
+            if (m.option == 3) {
+                for (int i = 0; i < 5; i++) {
+                    double part = i / 5.0;
+                    ring(rim.add(0, part * 0.4, 0), radius * (1 - part * 0.85), 0.05, tint(m, part), 0.9f);
+                }
+            } else {
+                for (int i = 0; i < 40; i++) {
+                    Vec3d a = around(rim, radius, Math.PI * 2 * i / 40);
+                    Vec3d b = around(rim, radius, Math.PI * 2 * (i + 1) / 40);
+                    int center = Config.alpha(Config.of(m), 0.9f);
+                    int edge = Config.alpha(tint(m, i / 40.0), m.color2 < 0 ? 0.35f : 0.7f);
+                    quad(tip, a, b, tip, center, edge, edge, center);
+                }
             }
         }
     }
@@ -486,14 +624,54 @@ public final class WorldFx {
         Vec3d right = new Vec3d(-Math.cos(angle), 0, -Math.sin(angle));
         double flap = 0.55 + 0.35 * Math.sin(now / 1000.0 * 2.5 * m.speed);
         int inner = Config.alpha(Config.of(m), 0.8f);
-        int outer = Config.alpha(Config.of(m), 0.1f);
+        int outer = Config.alpha(tint(m, 0.5), m.color2 < 0 ? 0.1f : 0.55f);
         for (int side : new int[]{-1, 1}) {
-            Vec3d root = feet.add(forward.multiply(-0.18)).add(right.multiply(side * 0.08)).add(0, 1.25, 0);
+            Vec3d root = feet.add(forward.multiply(-0.18)).add(right.multiply(side * 0.08))
+                    .add(0, 1.25 + m.lift, 0);
             Vec3d out = right.multiply(side * Math.cos(flap)).add(forward.multiply(-Math.sin(flap)));
-            for (int i = 0; i < 7; i++) {
-                Vec3d a = feather(root, out, 55 - i * 17, (1.25 - i * 0.11) * m.size);
-                Vec3d b = feather(root, out, 55 - i * 17 - 13, (0.85 - i * 0.08) * m.size);
-                quad(root, a, b, root, inner, outer, outer, inner);
+            if (m.option == 1) {
+                // перепончатые крылья с острыми краями
+                Vec3d elbow = feather(root, out, 50, 0.75 * m.size);
+                Vec3d[] tips = {feather(root, out, 22, 1.45 * m.size), feather(root, out, -8, 1.15 * m.size),
+                        feather(root, out, -38, 0.95 * m.size), feather(root, out, -70, 0.6 * m.size)};
+                Vec3d last = elbow;
+                for (Vec3d tip : tips) {
+                    Vec3d fold = root.add(last.add(tip).multiply(0.5).subtract(root).multiply(0.6));
+                    quad(root, last, fold, root, inner, outer, inner, inner);
+                    quad(root, fold, tip, root, inner, inner, outer, inner);
+                    last = tip;
+                }
+            } else if (m.option == 2) {
+                double[][] lobes = {{45, 1.2, 38}, {-35, 0.85, 30}};
+                for (double[] lobe : lobes) {
+                    Vec3d previous = feather(root, out, lobe[0] - lobe[2], 0.25 * m.size);
+                    for (int i = 1; i <= 10; i++) {
+                        double part = i / 10.0;
+                        double length = (0.25 + (lobe[1] - 0.25) * Math.sin(part * Math.PI)) * m.size;
+                        Vec3d next = feather(root, out, lobe[0] - lobe[2] + 2 * lobe[2] * part, length);
+                        int edge = Config.alpha(tint(m, part), 0.35f);
+                        quad(root, previous, next, root, inner, edge, edge, inner);
+                        previous = next;
+                    }
+                }
+            } else if (m.option == 3) {
+                for (int i = 0; i < 6; i++) {
+                    double degrees = 60 - i * 22;
+                    Vec3d tip = feather(root, out, degrees, (1.35 - i * 0.1) * m.size);
+                    int end = Config.alpha(tint(m, i / 6.0), 0f);
+                    int bright = Config.alpha(tint(m, i / 6.0), 0.9f);
+                    quad(root, feather(root, out, degrees + 4, 0.4), tip,
+                            feather(root, out, degrees - 4, 0.4), bright, bright, end, bright);
+                }
+            } else {
+                int count = Math.max(4, Math.min(12, (int) (7 * m.amount)));
+                double step = 119.0 / count;
+                for (int i = 0; i < count; i++) {
+                    Vec3d a = feather(root, out, 55 - i * step, (1.25 - i * 0.77 / count) * m.size);
+                    Vec3d b = feather(root, out, 55 - i * step - step * 0.76, (0.85 - i * 0.56 / count) * m.size);
+                    int edge = Config.alpha(tint(m, i / (double) count), m.color2 < 0 ? 0.1f : 0.55f);
+                    quad(root, a, b, root, inner, edge, edge, inner);
+                }
             }
         }
     }
@@ -555,13 +733,17 @@ public final class WorldFx {
         Module m = Module.HELIX;
         if (!m.enabled) return;
         fade = m.alpha;
-        double time = now / 1000.0 * m.speed;
-        for (int strand = 0; strand < 2; strand++) {
-            for (int i = 0; i < 28; i++) {
-                double part = (i / 28.0 + time * 0.25) % 1.0;
-                double angle = part * Math.PI * 4 + Math.PI * strand + time;
-                Vec3d p = around(feet.add(0, part * 2.0, 0), 0.65, angle);
-                glow(p, 0.028 * m.size, Config.of(m), (float) Math.sin(part * Math.PI));
+        double time = now / 1000.0 % 100000 * m.speed;
+        int strands = m.option == 1 ? 3 : m.option == 2 ? 1 : 2;
+        int dots = Math.max(8, (int) ((m.option == 3 ? 10 : 28) * m.amount));
+        for (int strand = 0; strand < strands; strand++) {
+            for (int i = 0; i < dots; i++) {
+                double part = (i / (double) dots + time * 0.25) % 1.0;
+                double angle = part * Math.PI * 4 + Math.PI * 2 * strand / strands + time;
+                Vec3d p = around(feet.add(0, part * 2.0 + m.lift, 0), 0.65, angle);
+                float alpha = (float) Math.sin(part * Math.PI);
+                if (m.option == 3) shape(HEART, p, 0.04 * m.size, tint(m, part), alpha);
+                else glow(p, 0.028 * m.size, tint(m, part), alpha);
             }
         }
     }
@@ -571,21 +753,28 @@ public final class WorldFx {
         Module m = Module.GYRO;
         if (!m.enabled) return;
         fade = m.alpha;
-        Vec3d center = feet.add(0, 0.95, 0);
-        double time = now / 1000.0 * 1.6 * m.speed;
+        Vec3d center = feet.add(0, 0.95 + m.lift, 0);
+        double time = now / 1000.0 % 100000 * 1.6 * m.speed;
         double radius = 0.8 * m.size;
-        int color = Config.alpha(Config.of(m), 0.85f);
-        for (int ring = 0; ring < 2; ring++) {
-            double turn = time * (ring == 0 ? 1 : -1.3) + ring * 1.5;
+        int rings = m.option == 0 ? 2 : 3;
+        for (int ring = 0; ring < rings; ring++) {
+            double turn = m.option == 2 ? Math.PI * ring / 3
+                    : time * (ring == 0 ? 1 : ring == 1 ? -1.3 : 0.7) + ring * 1.5;
             Vec3d u = new Vec3d(Math.cos(turn), 0, Math.sin(turn));
-            Vec3d v = new Vec3d(-Math.sin(turn) * 0.7, 0.71 * (ring == 0 ? 1 : -1), Math.cos(turn) * 0.7);
-            Vec3d thick = new Vec3d(0, 0.03, 0);
+            Vec3d v = new Vec3d(-Math.sin(turn) * 0.7, 0.71 * (ring == 1 ? -1 : 1), Math.cos(turn) * 0.7);
+            Vec3d thick = new Vec3d(0, m.option == 2 ? 0.012 : 0.03, 0);
+            int color = Config.alpha(tint(m, ring / (double) rings), 0.85f);
             for (int i = 0; i < 40; i++) {
                 double a = Math.PI * 2 * i / 40;
                 double b = Math.PI * 2 * (i + 1) / 40;
                 Vec3d p = center.add(u.multiply(Math.cos(a) * radius)).add(v.multiply(Math.sin(a) * radius));
                 Vec3d q = center.add(u.multiply(Math.cos(b) * radius)).add(v.multiply(Math.sin(b) * radius));
                 quad(p.add(thick), q.add(thick), q.subtract(thick), p.subtract(thick), color, color, color, color);
+            }
+            if (m.option == 2) {
+                double a = time * 2 + ring * 2.1;
+                glow(center.add(u.multiply(Math.cos(a) * radius)).add(v.multiply(Math.sin(a) * radius)),
+                        0.04, tint(m, ring / 3.0), 1f);
             }
         }
     }
@@ -618,10 +807,12 @@ public final class WorldFx {
         if (!m.enabled) return;
         fade = m.alpha;
         int count = Math.max(1, (int) (4 * m.amount));
+        int kind = m.option == 1 ? ORB : m.option == 2 ? STAR : m.option == 3 ? HEART
+                : m.option == 4 ? BUBBLE : CRYSTAL;
         for (int i = 0; i < count; i++) {
-            double angle = now / 1000.0 * 1.8 * m.speed + Math.PI * 2 * i / count;
-            Vec3d p = around(feet.add(0, 0.9 + 0.25 * Math.sin(angle * 2), 0), 0.9, angle);
-            glow(p, 0.07 * m.size, Config.of(m), 0.95f);
+            double angle = now / 1000.0 % 100000 * 1.8 * m.speed + Math.PI * 2 * i / count;
+            Vec3d p = around(feet.add(0, 0.9 + 0.25 * Math.sin(angle * 2) + m.lift, 0), 0.9, angle);
+            shape(kind, p, 0.07 * m.size, tint(m, i / (double) count), 0.95f);
         }
     }
 
@@ -630,19 +821,42 @@ public final class WorldFx {
         Module m = Module.AURA;
         if (!m.enabled) return;
         fade = m.alpha;
-        Vec3d center = feet.add(0, 0.03, 0);
-        double turn = now / 1000.0 * 1.5 * m.speed;
+        Vec3d center = feet.add(0, 0.03 + m.lift, 0);
+        double turn = now / 1000.0 % 100000 * 1.5 * m.speed;
         double radius = 0.75 * m.size;
-        int bright = Config.alpha(Config.of(m), 0.85f);
-        int clear = Config.alpha(Config.of(m), 0f);
-        for (int arc = 0; arc < 3; arc++) {
-            double start = turn + Math.PI * 2 * arc / 3;
-            for (int i = 0; i < 14; i++) {
-                double a = start + i * 0.1;
-                double b = a + 0.1;
-                quad(around(center, radius, a), around(center, radius, b),
-                        around(center, radius + 0.18, b), around(center, radius + 0.18, a),
-                        bright, bright, clear, clear);
+        if (m.option == 1) {
+            ring(center, radius + 0.15, 0.55 * m.size, tint(m, turn * 0.1), 0.85f);
+        } else if (m.option == 2) {
+            ring(center, radius, 0.2, tint(m, 0), 0.85f);
+            ring(center, radius * 1.45, 0.2, tint(m, 0.5), 0.6f);
+        } else if (m.option == 3) {
+            ring(center, radius + 0.1, 0.08, tint(m, 0), 0.8f);
+            for (int i = 0; i < 5; i++) {
+                Vec3d a = around(center, radius, turn * 0.5 + Math.PI * 2 * i / 5);
+                Vec3d b = around(center, radius, turn * 0.5 + Math.PI * 2 * (i + 2) / 5);
+                Vec3d side = new Vec3d(-(b.z - a.z), 0, b.x - a.x).normalize().multiply(0.025);
+                int color = Config.alpha(tint(m, i / 5.0), 0.9f);
+                quad(a.add(side), b.add(side), b.subtract(side), a.subtract(side), color, color, color, color);
+            }
+        } else if (m.option == 4) {
+            for (int i = 0; i < 3; i++) {
+                double part = (turn * 0.35 + i / 3.0) % 1.0;
+                ring(center, radius * (0.3 + 1.4 * part), 0.25, tint(m, part), 0.9f * (float) (1 - part));
+            }
+        } else {
+            int arcs = Math.max(1, Math.min(6, (int) Math.round(3 * m.amount)));
+            for (int arc = 0; arc < arcs; arc++) {
+                double start = turn + Math.PI * 2 * arc / arcs;
+                int bright = Config.alpha(tint(m, arc / (double) arcs), 0.85f);
+                int clear = Config.alpha(tint(m, arc / (double) arcs), 0f);
+                double step = 4.2 / arcs / 14;
+                for (int i = 0; i < 14; i++) {
+                    double a = start + i * step;
+                    double b = a + step;
+                    quad(around(center, radius, a), around(center, radius, b),
+                            around(center, radius + 0.18, b), around(center, radius + 0.18, a),
+                            bright, bright, clear, clear);
+                }
             }
         }
     }
@@ -730,16 +944,38 @@ public final class WorldFx {
     private static void targetRing(Vec3d feet, double width, double height, long now) {
         Module m = Module.TARGET_RING;
         fade = m.alpha;
-        double time = now / 1000.0 * 2.5 * m.speed;
-        Vec3d center = feet.add(0, (Math.sin(time) + 1) / 2 * height, 0);
-        Vec3d tail = new Vec3d(0, -Math.cos(time) * 0.35, 0);
+        double time = now / 1000.0 % 100000 * 2.5 * m.speed;
         double radius = width * 0.95 * m.size;
-        int edge = Config.alpha(Config.of(m), 0.85f);
-        int clear = Config.alpha(Config.of(m), 0f);
-        for (int i = 0; i < 48; i++) {
-            Vec3d a = around(center, radius, Math.PI * 2 * i / 48);
-            Vec3d b = around(center, radius, Math.PI * 2 * (i + 1) / 48);
-            quad(a, b, b.add(tail), a.add(tail), edge, edge, clear, clear);
+        if (m.option == 2) {
+            for (int ghost = 0; ghost < 3; ghost++) {
+                for (int i = 0; i < 14; i++) {
+                    double a = time * 1.4 + Math.PI * 2 * ghost / 3 - i * 0.13;
+                    double y = height / 2 + Math.sin(a * 1.5 + ghost * 2) * height * 0.35;
+                    glow(around(feet.add(0, y + m.lift, 0), radius, a), 0.05 * m.size * (1 - i / 16.0),
+                            tint(m, ghost / 3.0), 1f - i / 14f);
+                }
+            }
+        } else if (m.option == 3) {
+            for (int i = 0; i < 8; i++) {
+                double a = time * 0.6 + Math.PI * 2 * i / 8;
+                double y = height * (i % 2 == 0 ? 0.65 : 0.35) + Math.sin(time + i) * 0.1;
+                shape(CRYSTAL, around(feet.add(0, y + m.lift, 0), radius * 1.15, a), 0.06 * m.size,
+                        tint(m, i / 8.0), 0.9f);
+            }
+        } else {
+            int count = m.option == 1 ? 2 : 1;
+            for (int ring = 0; ring < count; ring++) {
+                double phase = time + ring * Math.PI;
+                Vec3d center = feet.add(0, (Math.sin(phase) + 1) / 2 * height + m.lift, 0);
+                Vec3d tail = new Vec3d(0, -Math.cos(phase) * 0.35, 0);
+                for (int i = 0; i < 48; i++) {
+                    Vec3d a = around(center, radius, Math.PI * 2 * i / 48);
+                    Vec3d b = around(center, radius, Math.PI * 2 * (i + 1) / 48);
+                    int edge = Config.alpha(tint(m, i / 48.0), 0.85f);
+                    int clear = Config.alpha(tint(m, i / 48.0), 0f);
+                    quad(a, b, b.add(tail), a.add(tail), edge, edge, clear, clear);
+                }
+            }
         }
     }
 

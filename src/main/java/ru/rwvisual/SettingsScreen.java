@@ -27,6 +27,19 @@ public class SettingsScreen extends Screen {
         return InputUtil.Type.KEYSYM.createFromCode(code).getLocalizedText().getString();
     }
 
+    /** У 3D-визуалов есть второй цвет и высота. */
+    private boolean styled() {
+        return switch (module) {
+            case WINGS, ORBIT, AURA, HELIX, GYRO, STARS_RING, HALO, CHINA_HAT, TARGET_RING, JUMP_CIRCLE,
+                    TRAIL, AMBIENT, HIT_PARTICLES -> true;
+            default -> false;
+        };
+    }
+
+    private int more() {
+        return styled() ? 36 : 0;
+    }
+
     private int left() {
         return (width - W) / 2;
     }
@@ -39,7 +52,7 @@ public class SettingsScreen extends Screen {
     }
 
     private int top() {
-        return (height - H - extra()) / 2;
+        return (height - H - extra() - more()) / 2;
     }
 
     private int sliders() {
@@ -89,8 +102,8 @@ public class SettingsScreen extends Screen {
         super.render(ctx, mouseX, mouseY, delta);
         int x = left();
         int y = top();
-        Ui.round(ctx, x - 1, y - 1, W + 2, H + extra() + 2, 13, Config.alpha(Config.of(module), 0.45f));
-        Ui.round(ctx, x, y, W, H + extra(), 12, 0xF8100F18);
+        Ui.round(ctx, x - 1, y - 1, W + 2, H + extra() + more() + 2, 13, Config.alpha(Config.of(module), 0.45f));
+        Ui.round(ctx, x, y, W, H + extra() + more(), 12, 0xF8100F18);
         Ui.draw(ctx, module.title, x + 12, y + 11, 0xFFFFFFFF);
         button(ctx, x + W - 62, y + 7, 52, module.enabled ? "Вкл" : "Выкл", module.enabled);
 
@@ -133,6 +146,19 @@ public class SettingsScreen extends Screen {
             Ui.draw(ctx, String.format(module == Module.MOTION_BLUR ? "%.0f" : "%.1f", value(i)), x + 240, sy + 4, 0xFFFFFFFF);
         }
 
+        if (styled()) {
+            Ui.draw(ctx, "Высота", x + 12, y + 173, 0xFF9C9AAE);
+            float part = module.lift + 0.5f;
+            Ui.round(ctx, x + 80, y + 175, 150, 4, 2, 0xFF35324A);
+            Ui.round(ctx, x + 80 + 150 * part - 4.5f, y + 172.5f, 9, 9, 4.5f, 0xFFFFFFFF);
+            Ui.draw(ctx, String.format("%+.1f", module.lift), x + 240, y + 173, 0xFFFFFFFF);
+            boolean two = module.color2 >= 0;
+            button(ctx, x + 10, y + 188, 176, two ? "Перелив в два цвета: вкл" : "Второй цвет (перелив)", false);
+            if (two) Ui.round(ctx, x + 192, y + 188, 16, 16, 8, 0xFF000000 | module.color2);
+            button(ctx, x + W - 62, y + 188, 52, "Убрать", false);
+            y += 36;
+        }
+
         String bind = binding ? "Нажмите клавишу... (Delete - убрать)"
                 : "Клавиша включения: " + (module.key < 0 ? "нет" : keyName(module.key));
         button(ctx, x + 10, y + 172, W - 20, bind, binding);
@@ -148,6 +174,10 @@ public class SettingsScreen extends Screen {
     private void slide(double mouseX) {
         if (dragging < 0) return;
         float part = (float) Math.max(0, Math.min(1, (mouseX - left() - 80) / 150));
+        if (styled() && dragging == sliders()) {
+            module.lift = Math.round((part - 0.5f) * 20f) / 20f;
+            return;
+        }
         set(dragging, min(dragging) + part * (max(dragging) - min(dragging)));
     }
 
@@ -194,6 +224,18 @@ public class SettingsScreen extends Screen {
             if (inside(mouseX, mouseY, x + 74, y + 101 + i * 17, 162, 16)) dragging = i;
         }
         slide(mouseX);
+        if (styled()) {
+            if (inside(mouseX, mouseY, x + 74, y + 170, 162, 16)) dragging = sliders();
+            slide(mouseX);
+            if (inside(mouseX, mouseY, x + W - 62, y + 188, 52, 16)) {
+                module.color2 = -1;
+            } else if (inside(mouseX, mouseY, x + 10, y + 188, 198, 16)) {
+                client.setScreen(new ColorScreen(this, module.color2 < 0 ? 0x22D3EE : module.color2,
+                        rgb -> module.color2 = rgb & 0xFFFFFF));
+                return true;
+            }
+            y += 36;
+        }
         if (inside(mouseX, mouseY, x + 10, y + 172, W - 20, 16)) binding = true;
         if (inside(mouseX, mouseY, x + 10, y + 192, 110, 16)) {
             module.reset();

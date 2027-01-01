@@ -101,6 +101,8 @@ public final class Config {
             if (json.has("backup")) backup = json.getAsJsonObject("backup");
             for (Module m : Module.values()) {
                 if (json.has(m.name() + ".color")) m.color = json.get(m.name() + ".color").getAsInt();
+                if (json.has(m.name() + ".color2")) m.color2 = json.get(m.name() + ".color2").getAsInt();
+                if (json.has(m.name() + ".lift")) m.lift = json.get(m.name() + ".lift").getAsFloat();
                 if (json.has(m.name() + ".size")) m.size = json.get(m.name() + ".size").getAsFloat();
                 if (json.has(m.name() + ".speed")) m.speed = json.get(m.name() + ".speed").getAsFloat();
                 if (json.has(m.name() + ".alpha")) m.alpha = json.get(m.name() + ".alpha").getAsFloat();
@@ -156,6 +158,8 @@ public final class Config {
             json.addProperty(m.name() + ".x", m.x);
             json.addProperty(m.name() + ".y", m.y);
             json.addProperty(m.name() + ".color", m.color);
+            json.addProperty(m.name() + ".color2", m.color2);
+            json.addProperty(m.name() + ".lift", m.lift);
             json.addProperty(m.name() + ".size", m.size);
             json.addProperty(m.name() + ".speed", m.speed);
             if (m.options.length > 0) json.addProperty(m.name() + ".opt", m.option);

@@ -88,7 +88,8 @@ public final class Extras {
 
     /** Сравниваем количество вещей. Пока открыт любой экран, перекладывания не считаем. */
     private static void pickups(MinecraftClient client, ClientPlayerEntity player) {
-        if (!Module.PICKUP_LOG.enabled || client.currentScreen != null || owner != player) {
+        if (!Module.PICKUP_LOG.enabled || client.currentScreen != null
+                && !(client.currentScreen instanceof net.minecraft.client.gui.screen.ChatScreen) || owner != player) {
             owner = player;
             before = null;
             if (!Module.PICKUP_LOG.enabled) PICKUPS.clear();

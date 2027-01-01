@@ -3,8 +3,12 @@ package ru.rwvisual;
 /** Все функции клиента. options - варианты настройки (если есть). */
 public enum Module {
     SNOW("Снежный режим", Category.HUD, false),
-    ONLINE("Онлайн сервера", Category.HUD, false),
     ITEM_COOLDOWN("Перезарядка предметов", Category.HUD, false),
+    PICKUP_LOG("Что подобрано", Category.HUD, false),
+    TIMER("Таймер", Category.HUD, false, "1 мин", "5 мин", "10 мин", "30 мин"),
+    DAY_TIMER("Время до ночи", Category.HUD, false),
+    DISTANCE("Пройденный путь", Category.HUD, false),
+    ONLINE("Онлайн сервера", Category.HUD, false),
     MAIN_MENU("Своё главное меню", Category.HUD, true),
     HOTBAR("Хотбар клиента", Category.HUD, true, "Стекло", "Карточки", "Минимал"),
     WATERMARK("Ватермарка", Category.HUD, true),
@@ -31,23 +35,23 @@ public enum Module {
 
     CLONE("Клон игрока", Category.VISUAL, false),
     FREE_LOOK("Фрилук (Левый Alt)", Category.VISUAL, false),
-    WINGS("Крылья (3 лицо)", Category.VISUAL, false),
-    ORBIT("Орбита кристаллов", Category.VISUAL, false),
-    AURA("Аура под ногами", Category.VISUAL, false),
+    WINGS("Крылья (3 лицо)", Category.VISUAL, false, "Перья", "Демон", "Бабочка", "Лучи"),
+    ORBIT("Орбита кристаллов", Category.VISUAL, false, "Кристаллы", "Шарики", "Звёзды", "Сердца", "Пузыри"),
+    AURA("Аура под ногами", Category.VISUAL, false, "Дуги", "Кольцо", "Двойное", "Звезда", "Пульс"),
     HOTBAR_GLOW("Свечение хотбара", Category.VISUAL, false),
     CINEMA("Киношные полосы", Category.VISUAL, false),
     FOOTPRINTS("Светящиеся следы", Category.VISUAL, false),
     LIGHTNING("Молния при убийстве", Category.VISUAL, false),
-    HELIX("Спираль вокруг игрока", Category.VISUAL, false),
-    GYRO("Кольца-гироскоп", Category.VISUAL, false),
+    HELIX("Спираль вокруг игрока", Category.VISUAL, false, "Двойная", "Тройная", "Одна", "Сердца"),
+    GYRO("Кольца-гироскоп", Category.VISUAL, false, "Два", "Три", "Атом"),
     METEORS("Метеоры в небе", Category.VISUAL, false),
     TOP_LINE("Радужная полоса сверху", Category.VISUAL, false),
     MOTION_BLUR("Моушен блюр", Category.VISUAL, false),
     CUSTOM_SKY("Своё небо", Category.VISUAL, false),
     SAKURA("Лепестки сакуры", Category.VISUAL, false),
-    STARS_RING("Звёздный круг над головой", Category.VISUAL, false),
+    STARS_RING("Звёздный круг над головой", Category.VISUAL, false, "Шарики", "Звёзды", "Кристаллы", "Сердца"),
     LOW_HP("Красные края при низком HP", Category.VISUAL, true),
-    HALO("Нимб (3 лицо)", Category.VISUAL, false),
+    HALO("Нимб (3 лицо)", Category.VISUAL, false, "Кольцо", "Двойной", "Корона", "Искры"),
     NEAR("Панель /near", Category.HUD, false, "50", "60", "100", "200", "Обычная"),
     NEAR_AUTO("Авто-обновление /near", Category.HUD, true, "15 с", "10 с", "30 с", "60 с"),
     BUILD_HELPER("Помощник стройки", Category.HUD, true),
@@ -62,13 +66,13 @@ public enum Module {
             "Круг", "Круг с точкой", "Т-образный", "Ромб", "Уголки", "Икс", "Шеврон", "Снайпер",
             "Толстый крест", "Треугольник", "Четыре штриха", "Мой"),
     HIT_MARKER("Метка попадания", Category.VISUAL, true),
-    HIT_PARTICLES("Эффект удара", Category.VISUAL, true, "Кристаллы", "Искры", "Волна"),
+    HIT_PARTICLES("Эффект удара", Category.VISUAL, true, "Кристаллы", "Искры", "Волна", "Звёзды", "Сердца"),
     KILL_EFFECT("Эффект убийства", Category.VISUAL, true),
-    JUMP_CIRCLE("Волна при прыжке", Category.VISUAL, true, "Одна", "Двойная"),
-    TRAIL("Шлейф за игроком", Category.VISUAL, true, "Лента", "Две линии", "По земле"),
-    AMBIENT("Атмосфера вокруг", Category.VISUAL, false, "Светлячки", "Снег"),
-    TARGET_RING("Кольцо вокруг цели", Category.VISUAL, false),
-    CHINA_HAT("Шляпа (3 лицо)", Category.VISUAL, false),
+    JUMP_CIRCLE("Волна при прыжке", Category.VISUAL, true, "Одна", "Двойная", "Тройная", "Лучи", "Заливка"),
+    TRAIL("Шлейф за игроком", Category.VISUAL, true, "Лента", "Две линии", "По земле", "Искры", "Сердца"),
+    AMBIENT("Атмосфера вокруг", Category.VISUAL, false, "Светлячки", "Снег", "Звёздочки", "Пузыри", "Пепел"),
+    TARGET_RING("Кольцо вокруг цели", Category.VISUAL, false, "Волна", "Двойное", "Призраки", "Кристаллы"),
+    CHINA_HAT("Шляпа (3 лицо)", Category.VISUAL, false, "Конус", "Плоская", "Высокая", "Кольца"),
     BLOCK_OVERLAY("Подсветка блока", Category.VISUAL, false, "Заливка", "Градиент", "Пульс", "Перелив",
             "Полосы", "Сканер", "Клетка", "Контур", "Огонь", "Радуга",
             "Вода", "Лава", "Космос", "Голограмма", "Кристалл"),
@@ -89,11 +93,7 @@ public enum Module {
     FOOD_ALERT("Напоминание о еде", Category.UTIL, false),
     FULL_INV("Инвентарь заполнен", Category.UTIL, false),
     COPY_COORDS("Копировать XYZ (H)", Category.UTIL, true),
-    PICKUP_LOG("Что подобрано", Category.UTIL, false),
-    TIMER("Таймер", Category.UTIL, false, "1 мин", "5 мин", "10 мин", "30 мин"),
-    DAY_TIMER("Время до ночи", Category.UTIL, false),
     FPS_GRAPH("График FPS", Category.UTIL, false),
-    DISTANCE("Пройденный путь", Category.UTIL, false),
     INV_MANAGER("Менеджер инвентаря", Category.UTIL, true),
     FPS_BOOST("Буст FPS", Category.UTIL, false, "Мягкий", "Сильный", "Максимум"),
     FULLBRIGHT("Fullbright", Category.UTIL, true),
@@ -129,6 +129,10 @@ public enum Module {
     public int color = -1;
     /** Свой цвет из палитры, действует когда color == -2. */
     public int rgb = 0x8B5CF6;
+    /** Второй цвет для перелива, -1 - выключен. */
+    public int color2 = -1;
+    /** Сдвиг эффекта по высоте в блоках. */
+    public float lift;
     /** Защищённые слоты хотбара: бит 0 - первый слот. */
     public int slots;
     /** Сила эффекта от 0 до 100 (моушен блюр). */
@@ -157,6 +161,8 @@ public enum Module {
         slots = 0;
         power = 50;
         color = -1;
+        color2 = -1;
+        lift = 0f;
         size = speed = alpha = amount = 1f;
         x = y = -1f;
         key = -1;

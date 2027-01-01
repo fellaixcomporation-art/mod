@@ -167,6 +167,14 @@ public final class Hud {
         MinecraftClient client = MinecraftClient.getInstance();
         ClientPlayerEntity player = client.player;
         if (player == null || client.options.hudHidden || client.getDebugHud().shouldShowDebugHud()) return;
+        // сдвиг вперёд, иначе таблица сервера справа и боссбар перекрывают наши блоки
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(0f, 0f, 1000f);
+        layout(ctx, client, player, tickDelta);
+        ctx.getMatrices().pop();
+    }
+
+    private static void layout(DrawContext ctx, MinecraftClient client, ClientPlayerEntity player, float tickDelta) {
         editing = client.currentScreen instanceof ChatScreen;
 
         int w = ctx.getScaledWindowWidth();
@@ -206,14 +214,12 @@ public final class Hud {
 
         if (Module.ITEM_COOLDOWN.enabled) {
             List<Cooldowns.Row> rows = Cooldowns.rows(player, tickDelta);
-            if (!rows.isEmpty() || editing) {
-                element(ctx, Module.ITEM_COOLDOWN, w / 2f - lastWidth(Module.ITEM_COOLDOWN) / 2f, h * 0.64f,
-                        () -> cooldowns(ctx, rows));
-            }
+            element(ctx, Module.ITEM_COOLDOWN, w / 2f - lastWidth(Module.ITEM_COOLDOWN) / 2f, h * 0.64f,
+                    () -> cooldowns(ctx, rows));
         }
         if (Module.TIMER.enabled && !Extras.timeLeft().isEmpty()) {
             List<String> timer = List.of("Таймер " + Extras.timeLeft());
-            element(ctx, Module.TIMER, w / 2f - lastWidth(Module.TIMER) / 2f, 26, () -> card(ctx, Module.TIMER, timer));
+            element(ctx, Module.TIMER, w / 2f + 90, 4, () -> card(ctx, Module.TIMER, timer));
         }
         if (Module.FPS_GRAPH.enabled) {
             element(ctx, Module.FPS_GRAPH, 4, h * 0.6f, () -> fpsGraph(ctx, client));
@@ -221,7 +227,7 @@ public final class Hud {
         if (Module.PICKUP_LOG.enabled) {
             List<Extras.Pickup> picked = Extras.recent();
             if (!picked.isEmpty() || editing) {
-                element(ctx, Module.PICKUP_LOG, w - lastWidth(Module.PICKUP_LOG) - 4, h * 0.68f,
+                element(ctx, Module.PICKUP_LOG, w / 2f + 100, h * 0.62f,
                         () -> pickups(ctx, picked));
             }
         }
@@ -333,7 +339,9 @@ public final class Hud {
         if (Module.ONLINE.enabled && client.getNetworkHandler() != null) {
             lines.add("Онлайн: " + client.getNetworkHandler().getPlayerList().size());
         }
-        if (Module.DAY_TIMER.enabled && client.world.getRegistryKey().getValue().getPath().equals("overworld")) {
+        // миры на серверах называются по-разному, поэтому исключаем только ад и энд
+        String world = client.world.getRegistryKey().getValue().getPath();
+        if (Module.DAY_TIMER.enabled && !world.equals("the_nether") && !world.equals("the_end")) {
             long day = client.world.getTimeOfDay() % 24000;
             boolean night = day >= 13000 && day < 23000;
             long left = (night ? 23000 - day : day < 13000 ? 13000 - day : 37000 - day) / 20;
@@ -385,7 +393,7 @@ public final class Hud {
     /** Название, таймер и справа значок предмета. */
     private static int[] cooldowns(DrawContext ctx, List<Cooldowns.Row> rows) {
         Module m = Module.ITEM_COOLDOWN;
-        if (rows.isEmpty()) return card(ctx, m, List.of(m.title));
+        if (rows.isEmpty()) return card(ctx, m, List.of("Перезарядка: нет"));
         int names = 0;
         for (Cooldowns.Row row : rows) names = Math.max(names, Ui.width(row.stack().getName().getString()));
         int width = names + 74;
