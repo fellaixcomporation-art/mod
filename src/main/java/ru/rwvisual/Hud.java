@@ -8,8 +8,10 @@ import net.minecraft.client.gui.screen.ChatScreen;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.effect.StatusEffectCategory;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -239,14 +241,7 @@ public final class Hud {
             }
         }
         if (Module.POTIONS.enabled) {
-            List<String> potions = new ArrayList<>();
-            for (StatusEffectInstance effect : player.getStatusEffects()) {
-                int sec = effect.getDuration() / 20;
-                String time = effect.isInfinite() ? "∞" : String.format("%d:%02d", sec / 60, sec % 60);
-                potions.add(effect.getEffectType().value().getName().getString()
-                        + " " + (effect.getAmplifier() + 1) + "  " + time);
-            }
-            element(ctx, Module.POTIONS, 4, h * 0.4f, () -> card(ctx, Module.POTIONS, potions));
+            element(ctx, Module.POTIONS, 4, h * 0.4f, () -> potions(ctx, client, player));
         }
         if (Module.NEAR.enabled) {
             List<String> near = Near.lines();
@@ -395,6 +390,65 @@ public final class Hud {
             y += 20;
         }
         return new int[]{width, y - 2};
+    }
+
+    /** Для каждого эффекта: самая большая длительность, прошлая и когда появился. */
+    private static final java.util.Map<Object, long[]> EFFECTS = new java.util.HashMap<>();
+    private static final String[] ROMAN = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
+
+    /** Карточки эффектов: название, время, полоска и справа значок эффекта. */
+    private static int[] potions(DrawContext ctx, MinecraftClient client, ClientPlayerEntity player) {
+        Module m = Module.POTIONS;
+        List<StatusEffectInstance> list = new ArrayList<>(player.getStatusEffects());
+        list.sort(java.util.Comparator.comparingInt(
+                (StatusEffectInstance e) -> e.isInfinite() ? Integer.MAX_VALUE : e.getDuration()));
+        java.util.Set<Object> now = new java.util.HashSet<>();
+        for (StatusEffectInstance effect : list) now.add(effect.getEffectType());
+        EFFECTS.keySet().retainAll(now);
+        if (list.isEmpty()) return editing ? card(ctx, m, List.of(m.title)) : null;
+
+        List<String> names = new ArrayList<>();
+        int width = 96;
+        for (StatusEffectInstance effect : list) {
+            int level = effect.getAmplifier();
+            String name = effect.getEffectType().value().getName().getString();
+            if (level > 0) name += " " + (level < ROMAN.length ? ROMAN[level] : String.valueOf(level + 1));
+            names.add(name);
+            width = Math.max(width, Ui.width(name) + 40);
+        }
+        int y = 0;
+        long millis = System.currentTimeMillis();
+        for (int i = 0; i < list.size(); i++) {
+            StatusEffectInstance effect = list.get(i);
+            int ticks = effect.getDuration();
+            long[] state = EFFECTS.computeIfAbsent(effect.getEffectType(), key -> new long[]{ticks, ticks, millis});
+            if (ticks > state[1] + 20) state[0] = ticks;
+            state[0] = Math.max(state[0], ticks);
+            state[1] = ticks;
+
+            boolean bad = effect.getEffectType().value().getCategory() == StatusEffectCategory.HARMFUL;
+            boolean ending = !effect.isInfinite() && ticks <= 200;
+            int own = 0xFF000000 | effect.getEffectType().value().getColor();
+            int sec = ticks / 20;
+            String time = effect.isInfinite() ? "∞" : String.format("%d:%02d", sec / 60, sec % 60);
+            int timeColor = ending && millis / 300 % 2 == 0 ? 0xFFFF5555 : 0xFFB8B8C8;
+            float left = effect.isInfinite() ? 1f : Math.min(1f, ticks / (float) Math.max(1, state[0]));
+            float slide = (1f - Anim.easeOut((millis - state[2]) / 250f)) * -20f;
+
+            ctx.getMatrices().push();
+            ctx.getMatrices().translate(slide, 0f, 0f);
+            Ui.round(ctx, 0, y, width, 26, 7, back(m));
+            Ui.draw(ctx, names.get(i), 7, y + 4, bad ? 0xFFFF8080 : 0xFFFFFFFF);
+            Ui.draw(ctx, time, 7, y + 14, timeColor);
+            Ui.round(ctx, width - 25, y + 2, 22, 22, 6, Config.alpha(own, 0.35f * m.alpha));
+            ctx.drawSpriteStretched(RenderLayer::getGuiTextured,
+                    client.getStatusEffectSpriteManager().getSprite(effect.getEffectType()),
+                    width - 23, y + 4, 18, 18);
+            Ui.round(ctx, 6, y + 23.5f, Math.max(2f, (width - 36) * left), 1.5f, 0.7f, own);
+            ctx.getMatrices().pop();
+            y += 29;
+        }
+        return new int[]{width, y - 3};
     }
 
     /** Название, таймер и справа значок предмета. */

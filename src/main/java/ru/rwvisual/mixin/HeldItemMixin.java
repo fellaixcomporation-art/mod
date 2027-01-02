@@ -23,6 +23,12 @@ public class HeldItemMixin {
         return Hands.swing(value, player, hand, item);
     }
 
+    @ModifyVariable(method = "renderFirstPersonItem", at = @At("HEAD"), ordinal = 3, argsOnly = true)
+    private float rwvisual$equip(float value, AbstractClientPlayerEntity player, float tickDelta, float pitch,
+                                 Hand hand) {
+        return Hands.equip(value, player, hand);
+    }
+
     @Inject(method = "renderFirstPersonItem", at = @At("HEAD"))
     private void rwvisual$start(AbstractClientPlayerEntity player, float tickDelta, float pitch, Hand hand,
                                 float swingProgress, ItemStack item, float equipProgress, MatrixStack matrices,

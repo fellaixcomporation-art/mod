@@ -19,6 +19,11 @@ public class InGameHudMixin {
         }
     }
 
+    @Inject(method = "renderStatusEffectOverlay", at = @At("HEAD"), cancellable = true, require = 0)
+    private void rwvisual$hideEffects(CallbackInfo ci) {
+        if (Module.POTIONS.enabled) ci.cancel();
+    }
+
     @Inject(method = "renderCrosshair", at = @At("HEAD"), cancellable = true)
     private void rwvisual$hideCrosshair(CallbackInfo ci) {
         if (Module.CROSSHAIR.enabled) ci.cancel();

@@ -103,6 +103,9 @@ public final class Config {
                 for (int i = 0; i < saved.length && i < 10; i++) Hands.VALUES[i / 5][i % 5] = saved[i];
             }
             if (json.has("handPower")) Hands.power = json.get("handPower").getAsFloat();
+            if (json.has("handSpeed")) Hands.speed = json.get("handSpeed").getAsFloat();
+            if (json.has("handIdle")) Hands.idle = Math.floorMod(json.get("handIdle").getAsInt(), 3);
+            if (json.has("handNoDrop")) Hands.noDrop = json.get("handNoDrop").getAsBoolean();
             if (json.has("helpers")) {
                 for (var entry : json.getAsJsonObject("helpers").entrySet()) {
                     Helpers.OWN.put(entry.getKey(), entry.getValue().getAsInt());
@@ -152,6 +155,9 @@ public final class Config {
         for (int i = 0; i < 10; i++) hands[i] = Hands.VALUES[i / 5][i % 5];
         json.add("hands", new Gson().toJsonTree(hands));
         json.addProperty("handPower", Hands.power);
+        json.addProperty("handSpeed", Hands.speed);
+        json.addProperty("handIdle", Hands.idle);
+        json.addProperty("handNoDrop", Hands.noDrop);
         json.add("helpers", new Gson().toJsonTree(Helpers.OWN));
         json.addProperty("background", background);
         json.addProperty("skin", Skins.selected);
