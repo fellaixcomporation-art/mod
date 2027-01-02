@@ -105,7 +105,7 @@ public class MenuScreen extends Screen {
         ctx.getMatrices().translate(0f, slide * 30f, 0f);
         int x = left();
         int y = top();
-        Ui.center(ctx, "✦ MinusVisual 5.0", width / 2, y - 14, 0xFFFFFFFF);
+        Ui.center(ctx, "✦ MinusVisual 5.2", width / 2, y - 14, 0xFFFFFFFF);
         Ui.round(ctx, x - 1, y - 1, W + 2, H + 2, 13, Config.alpha(Config.accent(), 0.35f));
         Ui.round(ctx, x, y, W, H, 12, 0xF5100F18);
         Snow.cap(ctx, x, y, W);
@@ -289,6 +289,7 @@ public class MenuScreen extends Screen {
                     client.setScreen(m == Module.CUSTOM_SKY ? new SkyScreen(this)
                             : m == Module.FT_HELPER || m == Module.HW_HELPER ? new HelperScreen(m, this)
                             : m == Module.CROSSHAIR ? new CrosshairScreen(this)
+                            : m == Module.CUSTOM_HAND ? new HandScreen(this)
                             : m == Module.HIT_SOUND || m == Module.CRIT_SOUND ? new SoundScreen(m, this)
                             : new SettingsScreen(m, this));
                 } else {

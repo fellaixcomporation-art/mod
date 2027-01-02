@@ -75,9 +75,12 @@ public final class Effects {
 
         ClientPlayerEntity player = client.player;
         if (player == null || client.world == null) {
-            WorldFx.clear();
+            // только один раз после выхода из мира: мастерская в меню рисует эти же эффекты
+            if (wasInWorld) WorldFx.clear();
+            wasInWorld = false;
             return;
         }
+        wasInWorld = true;
 
         updateSprint(client);
 
@@ -174,6 +177,8 @@ public final class Effects {
     }
 
     /** Одно нажатие - одна команда, не чаще двух раз в секунду. */
+    private static boolean wasInWorld;
+
     private static void runCommands(MinecraftClient client) {
         for (var entry : Config.COMMANDS.entrySet()) {
             int key = entry.getKey();

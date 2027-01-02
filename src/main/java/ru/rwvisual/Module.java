@@ -33,6 +33,8 @@ public enum Module {
     COMBO("Счётчик комбо", Category.HUD, true),
     NOTIFY("Уведомления", Category.HUD, true),
 
+    CUSTOM_HAND("Кастомные руки", Category.VISUAL, false, "Обычная", "Плавная", "Удар вниз", "Вбок",
+            "Тычок", "Вращение", "Без анимации"),
     CLONE("Клон игрока", Category.VISUAL, false),
     FREE_LOOK("Фрилук (Левый Alt)", Category.VISUAL, false),
     WINGS("Крылья (3 лицо)", Category.VISUAL, false, "Перья", "Демон", "Бабочка", "Лучи"),

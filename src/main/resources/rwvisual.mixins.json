@@ -22,7 +22,8 @@
     "LookMixin",
     "DropMixin",
     "DropSlotMixin",
-    "HandledScreenAccessor"
+    "HandledScreenAccessor",
+    "HeldItemMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }
