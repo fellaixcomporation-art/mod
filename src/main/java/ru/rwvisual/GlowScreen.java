@@ -8,7 +8,7 @@ import net.minecraft.text.Text;
 /** Свечение: отдельно броня и инструменты, отдельно свои и противника. */
 public class GlowScreen extends Screen {
     private static final int W = 214;
-    private static final int H = 236;
+    private static final int H = 250;
     private static final int X = 6;
 
     private final Screen parent;
@@ -53,6 +53,7 @@ public class GlowScreen extends Screen {
         slider(ctx, y + 187, "Скорость", s.speed, 0.2f, 3f);
         button(ctx, X + 8, y + 202, 198, "Посмотреть на себя", before != null);
         button(ctx, X + 8, y + 218, 198, "Назад", true);
+        Ui.center(ctx, Glow.check(), X + W / 2, y + 236, 0xFF9C9AAE);
     }
 
     private void slide(double mx) {

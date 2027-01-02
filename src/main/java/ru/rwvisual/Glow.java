@@ -88,6 +88,20 @@ public final class Glow {
 
     // ---------- перехват отрисовки ----------
 
+    private static final float NEAR = 0.998f;
+    /** Счётчики для строки проверки в меню. */
+    private static long armorCalls;
+    private static long toolCalls;
+    private static long points;
+
+    public static String check() {
+        return "Проверка: броня " + mark(armorCalls) + "  меч " + mark(toolCalls) + "  слой " + mark(points);
+    }
+
+    private static String mark(long count) {
+        return count > 0 ? "да" : "нет";
+    }
+
     /** Слои брони и их картинки, заполняется из миксина RenderLayer. */
     private static final Map<RenderLayer, Identifier> ARMOR = new HashMap<>();
     private static final List<Wrap> STACK = new ArrayList<>();
@@ -98,6 +112,7 @@ public final class Glow {
     }
 
     public static VertexConsumerProvider armor(VertexConsumerProvider provider, LivingEntity entity) {
+        armorCalls++;
         int hit = hitColor(entity, 2);
         Set set = null;
         if (hit == 0 && Module.GLOW.enabled && entity instanceof PlayerEntity && !hidden(entity)) {
@@ -108,6 +123,7 @@ public final class Glow {
     }
 
     public static VertexConsumerProvider tool(VertexConsumerProvider provider, LivingEntity entity, ItemStack stack) {
+        toolCalls++;
         Set set = null;
         if (Module.GLOW.enabled && entity instanceof PlayerEntity && stack != null && isTool(stack) && !hidden(entity)) {
             set = SETS[entity == MinecraftClient.getInstance().player ? 2 : 3];
@@ -166,8 +182,11 @@ public final class Glow {
                 Record r = entry.getValue();
                 for (int i = 0; i + 8 <= r.size; i += 8) {
                     float[] d = r.data;
+                    points++;
                     int color = set == null ? hit : color(set, d[i], d[i + 1], d[i + 2], time);
-                    out.vertex(d[i], d[i + 1], d[i + 2]).color(color).texture(d[i + 3], d[i + 4])
+                    // чуть ближе к камере: броня рисуется со сдвигом вперёд и закрывала свечение.
+                    // Камера в нуле, поэтому на экране картинка не смещается
+                    out.vertex(d[i] * NEAR, d[i + 1] * NEAR, d[i + 2] * NEAR).color(color).texture(d[i + 3], d[i + 4])
                             .overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(d[i + 5], d[i + 6], d[i + 7]);
                 }
             }
