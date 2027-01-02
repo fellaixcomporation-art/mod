@@ -21,6 +21,7 @@ public class ShopScreen extends Screen {
     private final List<Hit> hits = new ArrayList<>();
     private Cosmetics.Slot filter;
     private int page;
+    private boolean charms;
 
     public ShopScreen(Screen parent) {
         super(Text.literal("MinusVisual"));
@@ -60,8 +61,15 @@ public class ShopScreen extends Screen {
         Ui.round(ctx, left, top, panelW, panelH, 12, 0xF0100F18);
 
         Ui.draw(ctx, "Магазин", left + 10, top + 9, Config.accent());
-        chip(ctx, left + 70, top + 5, 76, 16, "Косметика", true, mouseX, mouseY, () -> { });
+        chip(ctx, left + 70, top + 5, 76, 16, "Косметика", !charms, mouseX, mouseY, () -> section(false));
+        chip(ctx, left + 150, top + 5, 66, 16, "Брелки", charms, mouseX, mouseY, () -> section(true));
         chip(ctx, left + panelW - 60, top + 5, 52, 16, "Назад", false, mouseX, mouseY, this::close);
+
+        if (charms) {
+            charms(ctx, left, top, panelW, panelH, mouseX, mouseY);
+            Snow.fall(ctx, width, height, 60);
+            return;
+        }
 
         int tabW = (panelW - 16 - 5 * 3) / 6;
         chip(ctx, left + 8, top + 26, tabW, 15, "Все", filter == null, mouseX, mouseY, () -> pick(null));
@@ -128,6 +136,88 @@ public class ShopScreen extends Screen {
         Snow.fall(ctx, width, height, 60);
     }
 
+    private void section(boolean value) {
+        charms = value;
+        page = 0;
+    }
+
+    private int charmPages() {
+        return (Charms.ALL.length + PER_PAGE - 1) / PER_PAGE;
+    }
+
+    private static final String[] SWORD = {"..........CCC", ".........CWCC", "........CWCC.", ".......CWCC..",
+            "......CWCC...", ".K...CWCC....", ".KK.CWCC.....", "..KKWCC......", "...KKC.......", "..BBKK.......",
+            ".BB..KK......", "BB...........", "B............"};
+
+    /** Раздел брелков: слева меч с брелком, справа карточки. */
+    private void charms(DrawContext ctx, int left, int top, int panelW, int panelH, int mouseX, int mouseY) {
+        Ui.draw(ctx, "Вешаются на рукоять меча и инструментов", left + 10, top + 30, 0xFF9C9AAE);
+        int previewW = 110;
+        int bodyTop = top + 46;
+        int bodyH = panelH - 70;
+        Ui.round(ctx, left + 8, bodyTop, previewW, bodyH, 8, 0xFF1A1826);
+        float pixel = 6f;
+        float swordX = left + 8 + (previewW - 13 * pixel) / 2f;
+        float swordY = bodyTop + 12;
+        for (int row = 0; row < SWORD.length; row++) {
+            for (int col = 0; col < SWORD[row].length(); col++) {
+                int rgb = switch (SWORD[row].charAt(col)) {
+                    case 'C' -> 0xFF4FE3F0;
+                    case 'W' -> 0xFFD9FCFF;
+                    case 'K' -> 0xFF1F5F73;
+                    case 'B' -> 0xFF8A5A2B;
+                    default -> 0;
+                };
+                if (rgb != 0) Ui.round(ctx, swordX + col * pixel, swordY + row * pixel, pixel, pixel, 0, rgb);
+            }
+        }
+        float swing = 0.25f * (float) Math.sin(System.currentTimeMillis() / 500.0);
+        if (Charms.current() != null) {
+            Charms.icon(ctx, Charms.current(), swordX + pixel, swordY + 12 * pixel,
+                    Math.min(5f, (bodyTop + bodyH - swordY - 12 * pixel - 4) / 12f) * Math.min(1.2f, Charms.size), swing);
+        }
+
+        page = Math.min(page, charmPages() - 1);
+        int gridX = left + 8 + previewW + 6;
+        int cardW = (left + panelW - 8 - gridX - 8) / 3;
+        int cardH = (bodyH - 8) / 3;
+        for (int i = 0; i < PER_PAGE && page * PER_PAGE + i < Charms.ALL.length; i++) {
+            Charms.Charm charm = Charms.ALL[page * PER_PAGE + i];
+            int x = gridX + i % 3 * (cardW + 4);
+            int y = bodyTop + i / 3 * (cardH + 4);
+            boolean on = charm.id().equals(Charms.selected);
+            Hit hit = new Hit(x, y, cardW, cardH, () -> {
+                Charms.selected = on ? "" : charm.id();
+                Config.save();
+            });
+            Ui.round(ctx, x, y, cardW, cardH, 8, on ? Config.accent() : hit.has(mouseX, mouseY) ? 0xFF3A3650 : 0xFF232033);
+            Ui.round(ctx, x + 1, y + 1, cardW - 2, cardH - 2, 7, 0xFF1A1826);
+            Charms.icon(ctx, charm, x + cardW / 2f, y + 3, Math.max(1f, (cardH - 15) / 11f), 0f);
+            Ui.center(ctx, Ui.trim(charm.name(), cardW - 4), x + cardW / 2, y + cardH - 10,
+                    on ? Config.accent() : 0xFFFFFFFF);
+            hits.add(hit);
+        }
+
+        int bottom = top + panelH - 20;
+        chip(ctx, gridX, bottom, 24, 15, "<", false, mouseX, mouseY,
+                () -> page = Math.floorMod(page - 1, charmPages()));
+        chip(ctx, left + panelW - 32, bottom, 24, 15, ">", false, mouseX, mouseY,
+                () -> page = (page + 1) % charmPages());
+        Ui.center(ctx, "Страница " + (page + 1) + " из " + charmPages(), (gridX + left + panelW - 8) / 2,
+                bottom + 4, 0xFF9C9AAE);
+        chip(ctx, left + 8, bottom, 50, 15, "Снять", false, mouseX, mouseY, () -> {
+            Charms.selected = "";
+            Config.save();
+        });
+        chip(ctx, left + 61, bottom, 27, 15, "-", false, mouseX, mouseY, () -> resize(-0.2f));
+        chip(ctx, left + 91, bottom, 27, 15, "+", false, mouseX, mouseY, () -> resize(0.2f));
+    }
+
+    private void resize(float step) {
+        Charms.size = Math.max(0.6f, Math.min(2f, Charms.size + step));
+        Config.save();
+    }
+
     private void pick(Cosmetics.Slot slot) {
         filter = slot;
         page = 0;
@@ -146,7 +236,7 @@ public class ShopScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
-        page = Math.floorMod(page + (vertical > 0 ? -1 : 1), pages());
+        page = Math.floorMod(page + (vertical > 0 ? -1 : 1), charms ? charmPages() : pages());
         return true;
     }
 

@@ -132,7 +132,7 @@ public final class Glow {
         return push(provider, set == null ? null : new Wrap(provider, set, 0, true));
     }
 
-    private static boolean isTool(ItemStack stack) {
+    static boolean isTool(ItemStack stack) {
         return stack.isIn(ItemTags.SWORDS) || stack.isIn(ItemTags.PICKAXES) || stack.isIn(ItemTags.AXES)
                 || stack.isIn(ItemTags.SHOVELS) || stack.isIn(ItemTags.HOES) || stack.isOf(Items.MACE);
     }
@@ -168,7 +168,7 @@ public final class Glow {
         public VertexConsumer getBuffer(RenderLayer layer) {
             VertexConsumer consumer = base.getBuffer(layer);
             Identifier texture = item ? (layer.toString().contains("glint") ? null : BLOCKS) : ARMOR.get(layer);
-            if (texture == null) return consumer;
+            if (texture == null || layer == RenderLayer.getDebugQuads()) return consumer;
             return new Copy(consumer, records.computeIfAbsent(texture, key -> new Record()));
         }
 

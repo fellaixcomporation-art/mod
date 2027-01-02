@@ -24,6 +24,7 @@ public class ToolGlowMixin {
     private VertexConsumerProvider rwvisual$wrap(VertexConsumerProvider value, LivingEntity entity, ItemStack stack,
                                                  ModelTransformationMode mode, boolean left, MatrixStack matrices,
                                                  VertexConsumerProvider consumers, int light) {
+        if (mode.isFirstPerson()) ru.rwvisual.Charms.render(matrices, value, entity, stack, left, true);
         return Glow.tool(value, entity, stack);
     }
 

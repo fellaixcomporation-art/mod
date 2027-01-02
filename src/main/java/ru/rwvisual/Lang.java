@@ -46,6 +46,8 @@ public final class Lang {
             {"Галактика", "Galaxy"},
             {"Перелив", "Shimmer"},
             {"Яркость", "Brightness"},
+            {"Вешаются на рукоять меча и инструментов", "Hang on sword and tool handles"},
+            {"Брелки", "Charms"},
             {"Салют", "Fireworks"},
             {"Души", "Souls"},
             {"Волны", "Waves"},

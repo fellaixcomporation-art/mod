@@ -32,6 +32,17 @@ public class ThirdPersonToolMixin {
         return Glow.tool(value, entity, stack);
     }
 
+    // здесь матрицы уже стоят там же, где будет нарисован предмет
+    @Inject(method = RENDER, require = 0, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/render/item/ItemRenderState;render(Lnet/minecraft/client/util/math/MatrixStack;"
+                    + "Lnet/minecraft/client/render/VertexConsumerProvider;II)V"))
+    private void rwvisual$charm(ArmedEntityRenderState state, ItemRenderState item, Arm arm, MatrixStack matrices,
+                                VertexConsumerProvider consumers, int light, CallbackInfo ci) {
+        LivingEntity entity = ((EntityLink) state).rwvisual$entity();
+        if (entity == null) return;
+        ru.rwvisual.Charms.render(matrices, consumers, entity, entity.getStackInArm(arm), arm == Arm.LEFT, false);
+    }
+
     @Inject(method = RENDER, at = @At("RETURN"), require = 0)
     private void rwvisual$done(ArmedEntityRenderState state, ItemRenderState item, Arm arm, MatrixStack matrices,
                                VertexConsumerProvider consumers, int light, CallbackInfo ci) {

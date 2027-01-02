@@ -117,6 +117,8 @@ public final class Config {
             if (json.has("critRgb")) Glow.critRgb = json.get("critRgb").getAsInt();
             if (json.has("hitPower")) Glow.hitPower = json.get("hitPower").getAsFloat();
             if (json.has("hitTime")) Glow.hitTime = json.get("hitTime").getAsFloat();
+            if (json.has("charm")) Charms.selected = json.get("charm").getAsString();
+            if (json.has("charmSize")) Charms.size = json.get("charmSize").getAsFloat();
             if (json.has("helpers")) {
                 for (var entry : json.getAsJsonObject("helpers").entrySet()) {
                     Helpers.OWN.put(entry.getKey(), entry.getValue().getAsInt());
@@ -174,6 +176,8 @@ public final class Config {
         json.addProperty("critRgb", Glow.critRgb);
         json.addProperty("hitPower", Glow.hitPower);
         json.addProperty("hitTime", Glow.hitTime);
+        json.addProperty("charm", Charms.selected);
+        json.addProperty("charmSize", Charms.size);
         json.add("helpers", new Gson().toJsonTree(Helpers.OWN));
         json.addProperty("background", background);
         json.addProperty("skin", Skins.selected);
