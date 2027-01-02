@@ -23,7 +23,13 @@
     "DropMixin",
     "DropSlotMixin",
     "HandledScreenAccessor",
-    "HeldItemMixin"
+    "HeldItemMixin",
+    "LivingStateMixin",
+    "LivingRendererMixin",
+    "ArmorGlowMixin",
+    "ArmorLayerMixin",
+    "ToolGlowMixin",
+    "ThirdPersonToolMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

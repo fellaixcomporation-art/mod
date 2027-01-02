@@ -210,6 +210,7 @@ public final class Effects {
         boolean crit = self.fallDistance > 0 && !self.isOnGround() && !self.isClimbing()
                 && !self.isTouchingWater() && !self.hasVehicle() && !self.isSprinting()
                 && !self.hasStatusEffect(StatusEffects.BLINDNESS) && self.getAttackCooldownProgress(0.5f) > 0.9f;
+        Glow.hit((LivingEntity) target, crit);
         if (crit && Module.CRIT_SOUND.enabled) {
             Sounds.hit(player, Module.CRIT_SOUND);
         } else if (Module.HIT_SOUND.enabled) {

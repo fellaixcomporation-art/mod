@@ -106,6 +106,17 @@ public final class Config {
             if (json.has("handSpeed")) Hands.speed = json.get("handSpeed").getAsFloat();
             if (json.has("handIdle")) Hands.idle = Math.floorMod(json.get("handIdle").getAsInt(), 3);
             if (json.has("handNoDrop")) Hands.noDrop = json.get("handNoDrop").getAsBoolean();
+            if (json.has("glow")) {
+                Glow.Set[] saved = new Gson().fromJson(json.get("glow"), Glow.Set[].class);
+                for (int i = 0; i < saved.length && i < Glow.SETS.length; i++) {
+                    saved[i].style = Math.floorMod(saved[i].style, Glow.STYLES.length);
+                    Glow.SETS[i] = saved[i];
+                }
+            }
+            if (json.has("hitRgb")) Glow.hitRgb = json.get("hitRgb").getAsInt();
+            if (json.has("critRgb")) Glow.critRgb = json.get("critRgb").getAsInt();
+            if (json.has("hitPower")) Glow.hitPower = json.get("hitPower").getAsFloat();
+            if (json.has("hitTime")) Glow.hitTime = json.get("hitTime").getAsFloat();
             if (json.has("helpers")) {
                 for (var entry : json.getAsJsonObject("helpers").entrySet()) {
                     Helpers.OWN.put(entry.getKey(), entry.getValue().getAsInt());
@@ -158,6 +169,11 @@ public final class Config {
         json.addProperty("handSpeed", Hands.speed);
         json.addProperty("handIdle", Hands.idle);
         json.addProperty("handNoDrop", Hands.noDrop);
+        json.add("glow", new Gson().toJsonTree(Glow.SETS));
+        json.addProperty("hitRgb", Glow.hitRgb);
+        json.addProperty("critRgb", Glow.critRgb);
+        json.addProperty("hitPower", Glow.hitPower);
+        json.addProperty("hitTime", Glow.hitTime);
         json.add("helpers", new Gson().toJsonTree(Helpers.OWN));
         json.addProperty("background", background);
         json.addProperty("skin", Skins.selected);
