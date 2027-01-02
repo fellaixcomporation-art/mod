@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "rwvisual",
+  "version": "5.5.0",
+  "name": "MinusVisual",
+  "description": "Визуалы и утилиты. Меню: правый Shift, зум: C.",
+  "environment": "client",
+  "entrypoints": { "client": ["ru.rwvisual.RwVisual"] },
+  "mixins": ["rwvisual.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "1.21.4",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
