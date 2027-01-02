@@ -221,6 +221,13 @@ public final class Hud {
             List<String> timer = List.of("Таймер " + Extras.timeLeft());
             element(ctx, Module.TIMER, w / 2f + 90, 4, () -> card(ctx, Module.TIMER, timer));
         }
+        Helpers.Active held = Helpers.current(player);
+        if (held != null) {
+            List<String> zone = List.of(held.kind().title(),
+                    Helpers.describe(held.kind().shape(), held.size()), held.source());
+            element(ctx, held.module(), w / 2f - 24 - lastWidth(held.module()), h * 0.52f,
+                    () -> card(ctx, held.module(), zone));
+        }
         if (Module.FPS_GRAPH.enabled) {
             element(ctx, Module.FPS_GRAPH, 4, h * 0.6f, () -> fpsGraph(ctx, client));
         }

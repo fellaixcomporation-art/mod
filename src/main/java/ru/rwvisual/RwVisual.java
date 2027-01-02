@@ -66,6 +66,7 @@ public class RwVisual implements ClientModInitializer {
         nearKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "Команда /near", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_N, "MinusVisual"));
 
+        CommandFix.register();
         ClientSendMessageEvents.COMMAND.register(Near::onCommand);
         ClientReceiveMessageEvents.ALLOW_GAME.register(
                 (message, overlay) -> overlay || Near.onMessage(message.getString()));

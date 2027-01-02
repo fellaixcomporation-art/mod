@@ -31,7 +31,7 @@ public class SettingsScreen extends Screen {
     private boolean styled() {
         return switch (module) {
             case WINGS, ORBIT, AURA, HELIX, GYRO, STARS_RING, HALO, CHINA_HAT, TARGET_RING, JUMP_CIRCLE,
-                    TRAIL, AMBIENT, HIT_PARTICLES -> true;
+                    TRAIL, AMBIENT, HIT_PARTICLES, KILL_EFFECT -> true;
             default -> false;
         };
     }

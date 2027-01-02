@@ -163,6 +163,7 @@ public final class WorldFx {
         }
         if (Module.BLOCK_OVERLAY.enabled) block(client);
         if (Module.PREDICT.enabled) pearl(client, player, tickDelta);
+        helper(client, player, tickDelta);
         if (Module.WAYPOINTS.enabled) marks();
         schematic(client);
 
@@ -463,16 +464,121 @@ public final class WorldFx {
         fade = m.alpha;
         for (Point p : BEAMS) {
             float t = (now - p.time()) / (float) life;
-            int bottom = Config.alpha(Config.of(m), 0.8f * (1f - t));
-            int top = Config.alpha(Config.of(m), 0f);
-            double radius = 0.45 * m.size * (1f - t * 0.6f);
-            Vec3d up = new Vec3d(0, 6 * Anim.easeOut(t * 3), 0);
-            for (int i = 0; i < 16; i++) {
-                Vec3d a = around(p.pos(), radius, Math.PI * 2 * i / 16);
-                Vec3d b = around(p.pos(), radius, Math.PI * 2 * (i + 1) / 16);
-                quad(a, b, b.add(up), a.add(up), bottom, bottom, top, top);
+            killEffect(m, p.pos().add(0, m.lift, 0), t, p.time());
+        }
+    }
+
+    /** t идёт от 0 до 1 за время жизни эффекта; seed делает разлёт частиц постоянным. */
+    private static void killEffect(Module m, Vec3d at, float t, long seed) {
+        java.util.Random random = new java.util.Random(seed);
+        float left = 1f - t;
+        Vec3d middle = at.add(0, 1, 0);
+        int count = (int) (Math.max(0.3f, m.amount) * 30);
+        switch (m.option) {
+            case 1 -> { // взрыв осколков
+                for (int i = 0; i < count * 2; i++) {
+                    Vec3d way = new Vec3d(random.nextDouble() - 0.5, random.nextDouble() - 0.5,
+                            random.nextDouble() - 0.5).normalize().multiply(1.5 + random.nextDouble() * 1.5);
+                    Vec3d pos = middle.add(way.multiply(Anim.easeOut(t))).add(0, -1.2 * t * t, 0);
+                    shape(CRYSTAL, pos, 0.07 * m.size * (1 - t * 0.5), tint(m, random.nextDouble()), left);
+                }
+                ring(middle, 2.2 * m.size * Anim.easeOut(t * 2), 0.3, tint(m, t), left);
             }
-            ring(p.pos().add(0, 0.05, 0), 2.0 * m.size * Anim.easeOut(t), 0.5, Config.of(m), 1f - t);
+            case 2 -> { // души поднимаются вверх
+                for (int ghost = 0; ghost < 5; ghost++) {
+                    double start = random.nextDouble() * Math.PI * 2;
+                    double speed = 1.8 + random.nextDouble() * 1.4;
+                    for (int i = 0; i < 9; i++) {
+                        double back = Math.max(0, t - i * 0.03);
+                        double a = start + back * 6;
+                        Vec3d pos = around(at.add(0, 0.4 + back * speed, 0), 0.35 + back * 0.5, a);
+                        glow(pos, 0.07 * m.size * (1 - i / 11.0), tint(m, ghost / 5.0), left * (1 - i / 9f));
+                    }
+                }
+            }
+            case 3 -> { // салют: ракета и три разноцветных разрыва
+                if (t < 0.3f) {
+                    Vec3d head = at.add(0, 1 + 2.5 * t / 0.3, 0);
+                    for (int i = 0; i < 6; i++) {
+                        glow(head.add(0, -i * 0.18, 0), 0.06 * m.size * (1 - i / 7.0), tint(m, 0), 1f - i / 6f);
+                    }
+                } else {
+                    float part = (t - 0.3f) / 0.7f;
+                    for (int burst = 0; burst < 3; burst++) {
+                        Vec3d center = at.add((burst - 1) * 0.9, 3.5 + (burst % 2) * 0.6, 0);
+                        int color = m.color2 >= 0 ? tint(m, burst / 2.0)
+                                : burst == 0 ? Config.of(m) : Config.PALETTE[(burst * 2) % Config.PALETTE.length];
+                        for (int i = 0; i < count; i++) {
+                            double a = Math.PI * 2 * random.nextDouble();
+                            double y = random.nextDouble() * 2 - 1;
+                            double flat = Math.sqrt(1 - y * y);
+                            Vec3d way = new Vec3d(Math.cos(a) * flat, y, Math.sin(a) * flat);
+                            Vec3d pos = center.add(way.multiply(1.4 * m.size * Anim.easeOut(part)))
+                                    .add(0, -0.8 * part * part, 0);
+                            shape(STAR, pos, 0.03 * m.size, color, 1f - part);
+                        }
+                    }
+                }
+            }
+            case 4 -> { // сердца
+                for (int i = 0; i < count / 2; i++) {
+                    double a = random.nextDouble() * Math.PI * 2;
+                    double radius = random.nextDouble() * 0.9;
+                    double speed = 1 + random.nextDouble() * 1.8;
+                    Vec3d pos = around(at.add(0, 0.3 + t * speed, 0), radius, a + t);
+                    shape(HEART, pos, 0.09 * m.size, tint(m, random.nextDouble()), left);
+                }
+            }
+            case 5 -> { // воронка: всё закручивается и втягивается в точку
+                for (int i = 0; i < count * 3; i++) {
+                    double start = random.nextDouble() * Math.PI * 2;
+                    double radius = (0.4 + random.nextDouble() * 1.6) * m.size * left;
+                    double height = random.nextDouble() * 2;
+                    double a = start + t * t * 14;
+                    Vec3d pos = around(at.add(0, 1 + (height - 1) * left, 0), radius, a);
+                    glow(pos, 0.035 * m.size, tint(m, i / (double) (count * 3)), Math.min(1f, left * 3));
+                }
+                if (t > 0.75f) {
+                    float flash = (t - 0.75f) / 0.25f;
+                    glow(middle, 0.5 * m.size * flash, tint(m, 0.5), 1f - flash);
+                }
+            }
+            case 6 -> { // расходящиеся волны по земле и вверх
+                for (int i = 0; i < 4; i++) {
+                    float part = t * 1.6f - i * 0.2f;
+                    if (part <= 0 || part >= 1) continue;
+                    ring(at.add(0, 0.05 + i * 0.5, 0), 3.0 * m.size * Anim.easeOut(part), 0.5,
+                            tint(m, i / 4.0), 1f - part);
+                }
+            }
+            case 7 -> { // светящийся крест над местом гибели
+                double rise = Anim.easeOut(t * 3);
+                int color = Config.alpha(tint(m, t), Math.min(1f, left * 2));
+                Vec3d base = at.add(0, 0.6 + t * 0.8, 0);
+                Vec3d wide = camRight.multiply(0.09 * m.size);
+                Vec3d top = base.add(0, 1.8 * rise * m.size, 0);
+                quad(base.subtract(wide), base.add(wide), top.add(wide), top.subtract(wide),
+                        color, color, color, color);
+                Vec3d bar = base.add(0, 1.25 * rise * m.size, 0);
+                Vec3d arm = camRight.multiply(0.55 * m.size * rise);
+                Vec3d thick = new Vec3d(0, 0.09 * m.size, 0);
+                quad(bar.subtract(arm).subtract(thick), bar.add(arm).subtract(thick), bar.add(arm).add(thick),
+                        bar.subtract(arm).add(thick), color, color, color, color);
+                glow(bar, 0.25 * m.size, tint(m, t), left * 0.7f);
+                ring(at.add(0, 0.05, 0), 1.4 * m.size * rise, 0.4, tint(m, t), left);
+            }
+            default -> { // луч
+                int bottom = Config.alpha(tint(m, t), 0.8f * left);
+                int top = Config.alpha(tint(m, t + 0.5), 0f);
+                double radius = 0.45 * m.size * (1f - t * 0.6f);
+                Vec3d up = new Vec3d(0, 6 * Anim.easeOut(t * 3), 0);
+                for (int i = 0; i < 16; i++) {
+                    Vec3d a = around(at, radius, Math.PI * 2 * i / 16);
+                    Vec3d b = around(at, radius, Math.PI * 2 * (i + 1) / 16);
+                    quad(a, b, b.add(up), a.add(up), bottom, bottom, top, top);
+                }
+                ring(at.add(0, 0.05, 0), 2.0 * m.size * Anim.easeOut(t), 0.5, tint(m, t), left);
+            }
         }
     }
 
@@ -977,6 +1083,90 @@ public final class WorldFx {
                 }
             }
         }
+    }
+
+    /** Зона предмета ФТ/ХВ, который сейчас в руке. */
+    private static void helper(MinecraftClient client, ClientPlayerEntity player, float tickDelta) {
+        Helpers.Active active = Helpers.current(player);
+        if (active == null) return;
+        Module m = active.module();
+        fade = m.alpha;
+        int color = Config.of(m);
+        int size = active.size();
+        Vec3d feet = player.getLerpedPos(tickDelta);
+        BlockPos at = player.getBlockPos();
+        switch (active.kind().shape()) {
+            case CIRCLE -> zone(feet.add(0, 0.05, 0), size, color);
+            case THROW -> {
+                Vec3d spot = landing(client, player, tickDelta, color);
+                if (spot != null) zone(spot.add(0, 0.05, 0), size, color);
+            }
+            case BOX -> {
+                double x = at.getX() - (size - 1) / 2;
+                double z = at.getZ() - (size - 1) / 2;
+                double y = size > 10 ? at.getY() - size / 2 : at.getY() - 1;
+                frame(new Vec3d(x, y, z), size, size, size, color);
+                // у трапки HolyWorld есть ещё урон в радиусе 3 блоков
+                if (active.kind().id().equals("hw.trap")) zone(feet.add(0, 0.05, 0), 3, color);
+            }
+            case WALL -> {
+                double pitch = player.getPitch(tickDelta);
+                int half = (size - 1) / 2;
+                if (Math.abs(pitch) > 45) {
+                    double y = pitch > 0 ? at.getY() - 1 : at.getY() + 3;
+                    frame(new Vec3d(at.getX() - half, y, at.getZ() - half), size, 1, size, color);
+                } else {
+                    var facing = player.getHorizontalFacing();
+                    BlockPos front = at.offset(facing, 3);
+                    boolean alongX = facing.getAxis() == Direction.Axis.Z;
+                    Vec3d corner = new Vec3d(front.getX() - (alongX ? half : 0), at.getY(),
+                            front.getZ() - (alongX ? 0 : half));
+                    frame(corner, alongX ? size : 1, size, alongX ? 1 : size, color);
+                }
+            }
+        }
+    }
+
+    private static void zone(Vec3d center, double radius, int color) {
+        ring(center, radius, Math.min(1.2, radius * 0.25), color, 0.8f);
+        ring(center.add(0, 1.0, 0), radius, 0.02, color, 0.5f);
+    }
+
+    /** Рёбра прямоугольной коробки. */
+    private static void frame(Vec3d c, double sx, double sy, double sz, int color) {
+        int line = Config.alpha(color, 0.9f);
+        double t = 0.04;
+        for (int a = 0; a < 2; a++) {
+            for (int b = 0; b < 2; b++) {
+                edge(c.add(0, a * sy, b * sz), c.add(sx, a * sy, b * sz), t, line);
+                edge(c.add(a * sx, 0, b * sz), c.add(a * sx, sy, b * sz), t, line);
+                edge(c.add(a * sx, b * sy, 0), c.add(a * sx, b * sy, sz), t, line);
+            }
+        }
+    }
+
+    /** Точка падения брошенного снежка вместе с линией полёта. */
+    private static Vec3d landing(MinecraftClient client, ClientPlayerEntity player, float tickDelta, int color) {
+        Vec3d pos = player.getCameraPosVec(tickDelta).subtract(0, 0.1, 0);
+        Vec3d own = player.getVelocity();
+        Vec3d velocity = player.getRotationVec(tickDelta).multiply(1.5)
+                .add(own.x, player.isOnGround() ? 0 : own.y, own.z);
+        int line = Config.alpha(color, 0.9f);
+        for (int step = 0; step < 150; step++) {
+            velocity = velocity.add(0, -0.03, 0).multiply(0.99);
+            Vec3d next = pos.add(velocity);
+            BlockHitResult hit = client.world.raycast(new RaycastContext(pos, next,
+                    RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, player));
+            boolean landed = hit.getType() == HitResult.Type.BLOCK;
+            if (landed) next = hit.getPos();
+            if (step > 0) {
+                Vec3d side = camUp.multiply(0.025);
+                quad(pos.add(side), next.add(side), next.subtract(side), pos.subtract(side), line, line, line, line);
+            }
+            pos = next;
+            if (landed) return pos;
+        }
+        return null;
     }
 
     /** Куда упадёт перл, который игрок сам держит в руке. Чужие перлы не отслеживаются. */

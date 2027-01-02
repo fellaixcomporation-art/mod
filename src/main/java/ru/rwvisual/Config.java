@@ -98,6 +98,11 @@ public final class Config {
                 }
             }
             if (json.has("crosshair")) Crosshairs.decode(json.get("crosshair").getAsString());
+            if (json.has("helpers")) {
+                for (var entry : json.getAsJsonObject("helpers").entrySet()) {
+                    Helpers.OWN.put(entry.getKey(), entry.getValue().getAsInt());
+                }
+            }
             if (json.has("backup")) backup = json.getAsJsonObject("backup");
             for (Module m : Module.values()) {
                 if (json.has(m.name() + ".color")) m.color = json.get(m.name() + ".color").getAsInt();
@@ -138,6 +143,7 @@ public final class Config {
         json.addProperty("skyPaint", skyPaint);
         json.addProperty("fogPaint", fogPaint);
         json.add("cosmetics", new Gson().toJsonTree(Cosmetics.EQUIPPED));
+        json.add("helpers", new Gson().toJsonTree(Helpers.OWN));
         json.addProperty("background", background);
         json.addProperty("skin", Skins.selected);
         json.addProperty("skinSlim", Skins.slim);
