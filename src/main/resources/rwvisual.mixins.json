@@ -29,7 +29,9 @@
     "ArmorGlowMixin",
     "ArmorLayerMixin",
     "ToolGlowMixin",
-    "ThirdPersonToolMixin"
+    "ThirdPersonToolMixin",
+    "SliderStyleMixin",
+    "EmotePoseMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

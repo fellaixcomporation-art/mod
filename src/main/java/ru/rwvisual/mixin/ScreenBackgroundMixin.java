@@ -15,7 +15,12 @@ public class ScreenBackgroundMixin {
     private void rwvisual$background(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         Screen screen = (Screen) (Object) this;
         if (MenuStyle.styled(screen)) {
-            Backdrop.render(context, screen.width, screen.height);
+            // в игре настройки затемняем, чтобы было видно, что меняется
+            if (net.minecraft.client.MinecraftClient.getInstance().world != null) {
+                context.fill(0, 0, screen.width, screen.height, 0x90080710);
+            } else {
+                Backdrop.render(context, screen.width, screen.height);
+            }
             ci.cancel();
         }
     }

@@ -119,6 +119,9 @@ public final class Config {
             if (json.has("hitTime")) Glow.hitTime = json.get("hitTime").getAsFloat();
             if (json.has("charm")) Charms.selected = json.get("charm").getAsString();
             if (json.has("charmSize")) Charms.size = json.get("charmSize").getAsFloat();
+            if (json.has("aimBest")) MainMenuScreen.Games.aimBest = json.get("aimBest").getAsInt();
+            if (json.has("snakeBest")) MainMenuScreen.Games.snakeBest = json.get("snakeBest").getAsInt();
+            if (json.has("mergeBest")) MainMenuScreen.Games.mergeBest = json.get("mergeBest").getAsInt();
             if (json.has("helpers")) {
                 for (var entry : json.getAsJsonObject("helpers").entrySet()) {
                     Helpers.OWN.put(entry.getKey(), entry.getValue().getAsInt());
@@ -178,6 +181,9 @@ public final class Config {
         json.addProperty("hitTime", Glow.hitTime);
         json.addProperty("charm", Charms.selected);
         json.addProperty("charmSize", Charms.size);
+        json.addProperty("aimBest", MainMenuScreen.Games.aimBest);
+        json.addProperty("snakeBest", MainMenuScreen.Games.snakeBest);
+        json.addProperty("mergeBest", MainMenuScreen.Games.mergeBest);
         json.add("helpers", new Gson().toJsonTree(Helpers.OWN));
         json.addProperty("background", background);
         json.addProperty("skin", Skins.selected);

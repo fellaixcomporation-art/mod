@@ -71,6 +71,7 @@ public enum Module {
     HIT_PARTICLES("Эффект удара", Category.VISUAL, true, "Кристаллы", "Искры", "Волна", "Звёзды", "Сердца"),
     HIT_COLOR("Хит колор", Category.VISUAL, false, "Всё", "Скин", "Броня"),
     GLOW("Свечение брони и меча", Category.VISUAL, false),
+    EMOTES("Эмоции (клавиша G)", Category.VISUAL, true),
     KILL_EFFECT("Эффект убийства", Category.VISUAL, true, "Луч", "Взрыв", "Души", "Салют",
             "Сердца", "Воронка", "Волны", "Крест"),
     JUMP_CIRCLE("Волна при прыжке", Category.VISUAL, true, "Одна", "Двойная", "Тройная", "Лучи", "Заливка"),
